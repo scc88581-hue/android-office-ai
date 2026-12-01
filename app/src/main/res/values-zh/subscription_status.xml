@@ -1,0 +1,5 @@
+<resources>
+    <string name="subscription_verifying">已付款，正在开通 AI…</string>
+    <string name="subscription_retry_status">已付款，权益待确认。</string>
+    <string name="subscription_retry">重试验证</string>
+</resources>

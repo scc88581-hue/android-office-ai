@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_pdf_sign">PDF 簽名</string>
+    <string name="shelf_tool_sign">簽名</string>
+    <string name="tools_pick_hint_sign">選擇一個 PDF，選好後在頁面上手寫簽名</string>
+    <string name="tools_sign_add">新增簽名</string>
+    <string name="tools_sign_pad_title">繪製簽名</string>
+    <string name="tools_sign_pad_hint">在白板區域以手寫筆或手指簽名</string>
+    <string name="tools_sign_done">完成</string>
+    <string name="tools_sign_undo">復原</string>
+    <string name="tools_sign_hint">拖曳簽名可移動，雙指縮放可調整大小，長按可刪除</string>
+    <string name="tools_sign_delete">刪除簽名</string>
+    <string name="tools_sign_empty">尚未新增簽名</string>
+    <string name="tools_sign_locked">這個 PDF 已加密，請先用 PDF 解密</string>
+    <string name="tools_sign_unreadable">無法開啟這個 PDF</string>
+</resources>

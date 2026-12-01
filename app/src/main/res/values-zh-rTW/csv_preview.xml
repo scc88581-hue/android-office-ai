@@ -1,0 +1,5 @@
+<resources>
+    <string name="csv_preview_opened">以 XLSX 格式開啟，不影響原始檔案。</string>
+    <string name="csv_preview_limit">單一檔案上限為 8 MB、20 萬個儲存格。</string>
+    <string name="edit_original_colors">編輯時暫時關閉閱讀主題，方便依文件原色調整內容。</string>
+</resources>

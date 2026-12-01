@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="word_reader_prompts">
+        <item>哪些結論最重要？列出支持它們的原文。</item>
+        <item>按章節整理一份簡短的閱讀大綱。</item>
+    </string-array>
+    <string-array name="sheet_reader_prompts">
+        <item>這些工作表裡，哪些欄位適合放在一起比較？</item>
+        <item>挑一個定義一致的指標，找出最高與最低值，標示儲存格。</item>
+    </string-array>
+    <string-array name="slide_reader_prompts">
+        <item>每頁用一句話概括，串起整場簡報。</item>
+        <item>哪些資訊只寫在講者備忘稿裡？請標出頁碼。</item>
+    </string-array>
+    <string-array name="pdf_reader_prompts">
+        <item>整理這份 PDF 的主要結論，標明出處頁碼。</item>
+        <item>這份 PDF 怎麼排版會更容易閱讀？</item>
+    </string-array>
+    <string-array name="markdown_reader_prompts">
+        <item>把這份 Markdown 的操作步驟整理成清單。</item>
+        <item>按原文順序解說文中的範例。</item>
+    </string-array>
+    <string name="pdf_page_prompt">用白話解釋第 %1$d 頁。</string>
+    <string name="slide_page_prompt">第 %1$d 張投影片想說明什麼？有講者備忘稿的話請一併說明。</string>
+    <string name="sheet_cell_prompt">參考附近的欄名，解釋「%1$s」的 %2$s 儲存格。</string>
+    <string name="word_heading_prompt">「%1$s」這一節主要在說什麼？</string>
+</resources>

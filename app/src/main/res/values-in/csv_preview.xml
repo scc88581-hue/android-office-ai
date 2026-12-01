@@ -1,0 +1,4 @@
+<resources>
+    <string name="csv_preview_opened">Dibuka sebagai XLSX. File asli tetap utuh.</string>
+    <string name="csv_preview_limit">Batas per file CSV: 8 MB dan 200.000 sel.</string>
+</resources>

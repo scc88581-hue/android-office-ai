@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="word_reader_prompts">
+        <item>ข้อสรุปหลักคืออะไร และมีข้อความใดสนับสนุนบ้าง</item>
+        <item>ทำแนวทางอ่านสั้น ๆ แยกตามหัวข้อ</item>
+    </string-array>
+    <string-array name="sheet_reader_prompts">
+        <item>ควรใช้คอลัมน์ใดเปรียบเทียบข้อมูล</item>
+        <item>หาค่าสูงสุดและต่ำสุดของตัวชี้วัดเดียวกันพร้อมระบุเซลล์</item>
+    </string-array>
+    <string-array name="slide_reader_prompts">
+        <item>สรุปแต่ละสไลด์เป็นหนึ่งประโยค</item>
+        <item>ข้อมูลใดมีเฉพาะในบันทึกผู้บรรยาย ระบุหมายเลขสไลด์ด้วย</item>
+    </string-array>
+    <string-array name="pdf_reader_prompts">
+        <item>สรุปประเด็นหลักพร้อมเลขหน้า</item>
+        <item>แนะนำการจัดหน้าให้ PDF นี้อ่านง่ายขึ้น</item>
+    </string-array>
+    <string-array name="markdown_reader_prompts">
+        <item>แปลงขั้นตอนใน Markdown นี้เป็นรายการตรวจสอบ</item>
+        <item>อธิบายตัวอย่างตามลำดับในเอกสาร</item>
+    </string-array>
+    <string name="pdf_page_prompt">อธิบายหน้า %1$d ด้วยภาษาง่าย ๆ</string>
+    <string name="slide_page_prompt">สไลด์ %1$d ต้องการสื่ออะไร รวมบันทึกผู้บรรยายถ้ามี</string>
+    <string name="sheet_cell_prompt">อธิบายเซลล์ %2$s ใน “%1$s” โดยอ้างอิงหัวตารางใกล้เคียง</string>
+    <string name="word_heading_prompt">ใจความหลักของ “%1$s” คืออะไร</string>
+</resources>

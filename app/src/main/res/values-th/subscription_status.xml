@@ -1,0 +1,5 @@
+<resources>
+    <string name="subscription_verifying">ชำระเงินแล้ว กำลังเปิดใช้ AI…</string>
+    <string name="subscription_retry_status">ชำระเงินแล้ว แต่ยังยืนยันสิทธิ์ไม่ได้</string>
+    <string name="subscription_retry">ลองยืนยันอีกครั้ง</string>
+</resources>

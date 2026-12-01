@@ -1,0 +1,27 @@
+<resources>
+    <string name="pdf_margin_view_only">Nur Leseansicht · Keine Dateiänderung</string>
+    <string name="pdf_export_scan_question">Ist dies ein gescanntes PDF?</string>
+    <string name="pdf_export_scan_note">Gescannte Seiten benötigen OCR. Vor dem EPUB-Export wird eine durchsuchbare PDF-Kopie gespeichert.</string>
+    <string name="pdf_export_ocr_source">OCR-Verfahren wählen</string>
+    <string name="pdf_export_upload_note">Für die Server-OCR wird die gesamte PDF einmal über HTTPS hochgeladen. Ergebnisse und Abbruch sind in der Aufgabenliste verfügbar.</string>
+    <string name="pdf_export_text">Text-PDF: EPUB exportieren</string>
+    <string name="pdf_export_scan">Scan: zuerst OCR ausführen</string>
+    <string name="pdf_export_local">OCR auf dem Gerät</string>
+    <string name="pdf_export_remote">Für Server-OCR hochladen</string>
+    <string name="pdf_export_save_first">PDF-Änderungen vor dem Export speichern.</string>
+    <string name="pdf_ocr_remote_error">Server-OCR ist nicht verfügbar. Erneut versuchen oder lokale OCR verwenden.</string>
+    <string name="remote_pdf_queued">In Warteschlange</string>
+    <string name="remote_pdf_running">Erkennung läuft</string>
+    <string name="remote_pdf_expired">Ergebnis abgelaufen</string>
+    <string name="remote_pdf_upload">Wird hochgeladen</string>
+    <string name="remote_pdf_cancel">Aufgabe abbrechen</string>
+    <string name="remote_pdf_save">OCR-PDF speichern</string>
+    <string name="pdf_upload_confirming">Serverbestätigung wird erwartet</string>
+    <string name="pdf_upload_timeout">Zeitüberschreitung beim Hochladen. Bei erneutem Versuch wird zuerst der Empfang geprüft.</string>
+    <string name="pdf_comfort_reading">Lesemodus (EPUB)</string>
+    <string name="pdf_crop_width_locked">Lesebreite fixiert. Mit zwei Fingern erneut anpassen.</string>
+    <string name="pdf_restore_width">Seitenbreite wiederherstellen</string>
+    <string name="ocr_layout_hint">Geeignet für klar gedrucktes Chinesisch und Englisch in horizontalen, einspaltigen Texten. Bei vertikalem Text, Handschrift, Tabellen und mehreren Spalten können Zeichen und Lesereihenfolge fehlerhaft sein.</string>
+    <string name="pdf_previous_export">Früheren Export verwenden?</string>
+    <string name="pdf_dark_scan">Dunkel + Scans invertieren</string>
+</resources>

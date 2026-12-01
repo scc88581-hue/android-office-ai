@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_pdf_sign">PDF 签名</string>
+    <!-- 首页那一行只有四分之一的宽度，这里用更短的说法。 -->
+    <string name="shelf_tool_sign">签名</string>
+    <string name="tools_pick_hint_sign">选择一个 PDF，选好后在页面上手写签名</string>
+    <string name="tools_sign_add">添加签名</string>
+    <string name="tools_sign_pad_title">绘制签名</string>
+    <string name="tools_sign_pad_hint">在白板区域用手写笔或手指签名</string>
+    <string name="tools_sign_done">完成</string>
+    <string name="tools_sign_undo">撤销</string>
+    <string name="tools_sign_hint">拖动签名可移动，双指缩放可调整大小，长按可删除</string>
+    <string name="tools_sign_delete">删除签名</string>
+    <string name="tools_sign_empty">还没有添加签名</string>
+    <string name="tools_sign_locked">这个 PDF 已加密，请先用 PDF 解密</string>
+    <string name="tools_sign_unreadable">无法打开这个 PDF</string>
+</resources>

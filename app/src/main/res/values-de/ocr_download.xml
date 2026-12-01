@@ -1,0 +1,4 @@
+<resources>
+    <string name="ocr_first_download">Beim ersten Einsatz werden die benötigten Modelle heruntergeladen. Danach sind sie offline verfügbar.</string>
+    <string name="ocr_downloading_model">Texterkennungsmodell wird heruntergeladen</string>
+</resources>

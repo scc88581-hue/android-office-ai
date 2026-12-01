@@ -1,0 +1,13 @@
+<resources>
+    <string name="pdf_stage_prepare">PDF-Seiten prüfen</string>
+    <string name="pdf_stage_fetch">Erkannte Seiten herunterladen</string>
+    <string name="pdf_stage_assemble">PDF-Seiten erstellen</string>
+    <string name="pdf_stage_save">PDF schreiben</string>
+    <string name="pdf_stage_extract">Text extrahieren</string>
+    <string name="pdf_stage_reflow">Text und Abbildungen anordnen</string>
+    <string name="pdf_stage_package">EPUB schreiben</string>
+    <string name="pdf_stage_import">Zur Bibliothek hinzufügen</string>
+    <string name="ocr_copy_in_bin">Die gespeicherte PDF liegt unter Einstellungen → Papierkorb → Dateien und kann dort wiederhergestellt werden.</string>
+    <string name="ocr_copy_missing">Die gespeicherte PDF ist auf diesem Gerät nicht mehr verfügbar.</string>
+    <string name="ocr_recreate_copy">PDF erneut erstellen</string>
+</resources>

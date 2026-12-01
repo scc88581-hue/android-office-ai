@@ -1,0 +1,4 @@
+<resources>
+    <string name="csv_preview_opened">XLSX 形式で開きました。元のファイルは変更されません。</string>
+    <string name="csv_preview_limit">1 ファイルの上限は 8 MB、20 万セルです。</string>
+</resources>

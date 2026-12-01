@@ -1,0 +1,19 @@
+<resources>
+    <string name="pro_custom_api">周订阅有效期内或买断 Pro 后可使用自配 API。API 用量由你选择的服务商另行计费。</string>
+    <string name="pro_subscribe">按周订阅</string>
+    <string name="pro_description">基础阅读免费。每个高级文档工具每个自然月（UTC）可免费成功使用一次。一次买断即可解锁这些工具。</string>
+    <string name="pro_limit">本工具本月的免费次数已用完。</string>
+    <string name="pro_busy">本工具已有试用任务正在进行。</string>
+    <string name="pro_network">暂时无法验证权益，请联网后重试。</string>
+    <string name="pro_unavailable">Google Play 暂时无法购买，请稍后重试。</string>
+    <string name="pro_pending">正在等待 Google Play 确认付款。</string>
+    <string name="pro_owned">已解锁 PowerReadr Pro。</string>
+    <string name="pro_restore">恢复购买</string>
+    <string name="pro_user">用户 ID · %1$s</string>
+    <string name="pro_buy">一次买断 · %1$s</string>
+    <string name="pro_buy_label">一次买断</string>
+    <string name="pro_device_unavailable">无法验证此设备的试用资格。</string>
+    <string name="vip_models_description">以下模型由 PowerReadr AI 提供，使用时自动分配。</string>
+    <string name="vip_models_disabled">此版本未启用自带 AI。</string>
+    <string name="vip_models_error">未能加载模型列表。</string>
+</resources>

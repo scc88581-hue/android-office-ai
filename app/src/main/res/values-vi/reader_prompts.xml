@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="word_reader_prompts">
+        <item>Kết luận nào quan trọng nhất? Trích dẫn đoạn làm căn cứ.</item>
+        <item>Lập dàn ý ngắn theo từng phần.</item>
+    </string-array>
+    <string-array name="sheet_reader_prompts">
+        <item>Có thể so sánh dữ liệu qua những cột nào?</item>
+        <item>Tìm giá trị lớn nhất và nhỏ nhất của cùng một chỉ tiêu, kèm địa chỉ ô.</item>
+    </string-array>
+    <string-array name="slide_reader_prompts">
+        <item>Tóm tắt mỗi trang chiếu bằng một câu.</item>
+        <item>Ý nào chỉ có trong ghi chú diễn giả? Ghi số trang chiếu.</item>
+    </string-array>
+    <string-array name="pdf_reader_prompts">
+        <item>Nêu các kết luận chính và số trang tương ứng.</item>
+        <item>Gợi ý bố cục dễ đọc hơn cho PDF này.</item>
+    </string-array>
+    <string-array name="markdown_reader_prompts">
+        <item>Chuyển các bước trong Markdown thành danh sách kiểm tra.</item>
+        <item>Giải thích các ví dụ theo thứ tự xuất hiện.</item>
+    </string-array>
+    <string name="pdf_page_prompt">Giải thích trang %1$d bằng lời đơn giản.</string>
+    <string name="slide_page_prompt">Trang chiếu %1$d muốn nói gì? Dùng cả ghi chú nếu có.</string>
+    <string name="sheet_cell_prompt">Dựa vào tiêu đề gần đó, giải thích ô %2$s trong “%1$s”.</string>
+    <string name="word_heading_prompt">Ý chính của phần “%1$s” là gì?</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="document_copies" path="document-copies/" />
+    <files-path name="chat_word_files" path="chat-word-files/" />
+    <files-path name="chat_file_operations" path="chat-file-operations/" />
+    <files-path name="zip_contents" path="zip-archives/" />
+    <files-path name="task_results" path="task-results/" />
+    <files-path name="office_books" path="books/" />
+    <cache-path name="pdf_clipboard" path="pdf-clipboard/" />
+    <cache-path name="captures" path="captures/" />
+    <cache-path name="free_shots" path="free-shots/" />
+    <external-path name="selected_files" path="." />
+</paths>

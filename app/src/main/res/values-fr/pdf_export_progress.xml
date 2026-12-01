@@ -1,0 +1,13 @@
+<resources>
+    <string name="pdf_stage_prepare">Vérification des pages du PDF</string>
+    <string name="pdf_stage_fetch">Téléchargement des pages reconnues</string>
+    <string name="pdf_stage_assemble">Création des pages du PDF</string>
+    <string name="pdf_stage_save">Écriture du PDF</string>
+    <string name="pdf_stage_extract">Extraction du texte</string>
+    <string name="pdf_stage_reflow">Mise en page du texte et des illustrations</string>
+    <string name="pdf_stage_package">Écriture du fichier EPUB</string>
+    <string name="pdf_stage_import">Ajout à la bibliothèque</string>
+    <string name="ocr_copy_in_bin">Le PDF enregistré se trouve dans Paramètres → Corbeille → Fichiers. Vous pouvez le restaurer depuis cet écran.</string>
+    <string name="ocr_copy_missing">Le PDF enregistré est introuvable sur cet appareil.</string>
+    <string name="ocr_recreate_copy">Générer un nouveau PDF</string>
+</resources>

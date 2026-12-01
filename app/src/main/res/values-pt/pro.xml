@@ -1,0 +1,17 @@
+<resources>
+    <string name="pro_description">A leitura é gratuita. Cada ferramenta avançada inclui um uso gratuito por mês (UTC). Uma compra única libera todas.</string>
+    <string name="pro_limit">O uso gratuito deste mês já foi utilizado.</string>
+    <string name="pro_busy">Esta ferramenta já está em uso.</string>
+    <string name="pro_network">Verifique a conexão e tente novamente.</string>
+    <string name="pro_unavailable">Compra indisponível no Google Play.</string>
+    <string name="pro_pending">Pagamento pendente.</string>
+    <string name="pro_owned">PowerReadr Pro está ativo.</string>
+    <string name="pro_restore">Restaurar compra</string>
+    <string name="pro_user">ID de usuário · %1$s</string>
+    <string name="pro_buy">Compra única · %1$s</string>
+    <string name="pro_buy_label">Compra única</string>
+    <string name="pro_device_unavailable">Não foi possível verificar este dispositivo para o teste.</string>
+    <string name="vip_models_description">O PowerReadr AI seleciona o modelo automaticamente.</string>
+    <string name="vip_models_disabled">A IA integrada está indisponível nesta versão.</string>
+    <string name="vip_models_error">Não foi possível carregar os modelos.</string>
+</resources>

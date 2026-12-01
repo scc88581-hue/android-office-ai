@@ -1,0 +1,7 @@
+<resources>
+    <string name="feedback_notice">點選傳送後，意見將提交給開發者。</string>
+    <string name="feedback_sending">正在傳送…</string>
+    <string name="feedback_sent">已收到，謝謝你的建議。</string>
+    <string name="feedback_failed">傳送失敗，草稿已保留，請稍後再試。</string>
+    <string name="feedback_invalid">請輸入有效內文，最多 5000 字。</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="feedback_notice">메시지가 개발자에게 전송됩니다.</string>
+    <string name="feedback_sending">전송 중…</string>
+    <string name="feedback_sent">메시지를 받았습니다. 감사합니다.</string>
+    <string name="feedback_failed">전송하지 못했습니다. 초안이 저장되었습니다. 다시 시도해 주세요.</string>
+    <string name="feedback_invalid">메시지를 5,000자 이내로 입력하세요.</string>
+</resources>

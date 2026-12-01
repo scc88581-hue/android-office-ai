@@ -1,0 +1,27 @@
+<resources>
+    <string name="pdf_margin_view_only">Reading view only · No file edits</string>
+    <string name="pdf_export_scan_question">Is this a scanned PDF?</string>
+    <string name="pdf_export_scan_note">Scanned pages need OCR first. A searchable PDF copy is saved before the EPUB is created.</string>
+    <string name="pdf_export_ocr_source">Choose OCR method</string>
+    <string name="pdf_export_upload_note">Server OCR uploads the entire PDF once over HTTPS. Check page results or cancel from Tasks.</string>
+    <string name="pdf_export_text">Text PDF: export EPUB</string>
+    <string name="pdf_export_scan">Scanned PDF: run OCR first</string>
+    <string name="pdf_export_local">Use on-device OCR</string>
+    <string name="pdf_export_remote">Upload pages for server OCR</string>
+    <string name="pdf_export_save_first">Save your PDF edits before exporting.</string>
+    <string name="pdf_ocr_remote_error">Server OCR is unavailable. Try again later or use on-device OCR.</string>
+    <string name="remote_pdf_queued">Queued</string>
+    <string name="remote_pdf_running">Recognizing</string>
+    <string name="remote_pdf_expired">Results expired</string>
+    <string name="remote_pdf_upload">Uploading</string>
+    <string name="remote_pdf_cancel">Cancel task</string>
+    <string name="remote_pdf_save">Save OCR PDF</string>
+    <string name="pdf_upload_confirming">Waiting for server confirmation</string>
+    <string name="pdf_upload_timeout">The upload timed out. Retry to check whether the server already received the PDF.</string>
+    <string name="pdf_comfort_reading">Comfort reading (EPUB)</string>
+    <string name="pdf_crop_width_locked">Reading width locked. Pinch again to adjust.</string>
+    <string name="pdf_restore_width">Restore page width</string>
+    <string name="ocr_layout_hint">Best for clearly printed Chinese and English in horizontal, single-column layouts. Vertical text, handwriting, tables and multiple columns may have errors in text or reading order.</string>
+    <string name="pdf_previous_export">Use this earlier export?</string>
+    <string name="pdf_dark_scan">Dark + invert scans</string>
+</resources>

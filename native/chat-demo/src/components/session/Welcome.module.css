@@ -1,0 +1,83 @@
+.container {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--message-list-max-width);
+  margin: auto;
+  padding: 0 32px 64px;
+}
+
+.greeting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 21px;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--dsw-alias-label-primary);
+}
+
+@media (max-width: 439px) {
+  .greeting {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 500;
+  }
+}
+
+@media not all and (min-width: 768px) {
+  .container {
+    flex-direction: column;
+  }
+
+  .welcome {
+    flex: 1;
+    min-height: 0;
+    justify-content: flex-end;
+    max-width: none;
+    margin: 0;
+    padding: 0 16px env(safe-area-inset-bottom);
+  }
+
+  .greeting {
+    flex-shrink: 0;
+    margin: auto 0;
+  }
+
+  .caveat {
+    flex-shrink: 0;
+    width: 100%;
+    padding: 6px 0;
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+    color: var(--dsw-alias-label-tertiary);
+    user-select: none;
+  }
+}
+.guides {width:100%;max-width:650px;flex:1;min-height:0;overflow:auto;padding:18px 0;box-sizing:border-box;color:var(--dsw-alias-label-primary)}
+.guides button {font:inherit;color:inherit;cursor:pointer;border:0;background:transparent}
+.cards {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cards button,.guides .suggestion {text-align:left;background:var(--dsw-alias-bg-secondary,rgba(128,128,128,.09));border-radius:14px;padding:14px}
+.cards small {display:block;font-size:12px;margin-top:6px;opacity:.7}
+.cardHeading {display:flex;align-items:center;gap:7px}
+.cardHeading svg {flex:none;color:var(--dsw-alias-brand-text)}
+.cardHeading span {min-width:0;overflow-wrap:anywhere}
+.guideTitle,.suggestion {display:flex;align-items:center;justify-content:space-between}
+.guideTitle {font-weight:600;margin:20px 0 8px}
+.guideTitle button,.categories button {font-size:13px}
+.categories {display:flex;overflow:auto;gap:6px;margin-bottom:8px}
+.categories button {white-space:nowrap;border-radius:10px;padding:5px 8px}
+.categories button[aria-pressed=true] {background:var(--dsw-alias-button-ghost-active-fill)}
+.guides .suggestion {width:100%;margin:3px 0;font-size:14px;padding:10px 14px}

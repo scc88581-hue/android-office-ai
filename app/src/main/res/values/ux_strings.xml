@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ux_home_purpose">Open your files, continue reading, or translate text and photos.</string>
+    <string name="ux_continue">Continue: %1$s</string>
+    <string name="ux_local_route">On-device translation · text stays on this device</string>
+    <string name="ux_online_route">Online translation · text is sent to your configured service</string>
+    <string name="ux_warming">Preparing the local model… You can enter text now.</string>
+    <string name="ux_generating">Translating… Partial results will appear below.</string>
+    <string name="ux_model_help">Download only the models you need. Models use mobile data and storage. Downloading a local model does not disable configured online services. Pause or resume downloads here. This screen does not currently offer model deletion.</string>
+    <string name="ux_download_detail">%1$s needs a model pack (approximately %2$s of data and storage). Prefer Wi-Fi and leave extra free space for installation. Normal reading needs no model. You can pause or resume in Settings → Model management.</string>
+    <string name="ux_document_boundary">Save updates the app’s imported copy. Export to save a separate file at a location you choose.</string>
+    <string name="ux_download_title">Download a model pack?</string>
+    <string name="ux_download_now">Download now</string>
+    <string name="ux_download_later">Not now</string>
+    <string name="ux_partial_stopped">Stopped. Any partial result is kept below.</string>
+    <string name="ux_model_paused">Download paused · resume in Settings → Model management</string>
+    <string name="ux_paused">Paused</string>
+</resources>

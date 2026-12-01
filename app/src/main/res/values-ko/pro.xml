@@ -1,0 +1,17 @@
+<resources>
+    <string name="pro_description">읽기는 무료입니다. 고급 문서 도구마다 매달(UTC) 한 번 무료로 사용할 수 있습니다. 한 번 구매하면 모두 잠금 해제됩니다.</string>
+    <string name="pro_limit">이번 달 무료 사용을 완료했습니다.</string>
+    <string name="pro_busy">도구가 이미 실행 중입니다.</string>
+    <string name="pro_network">연결을 확인하고 다시 시도하세요.</string>
+    <string name="pro_unavailable">Google Play에서 구매할 수 없습니다.</string>
+    <string name="pro_pending">결제 확인 중입니다.</string>
+    <string name="pro_owned">PowerReadr Pro가 활성화되었습니다.</string>
+    <string name="pro_restore">구매 복원</string>
+    <string name="pro_user">사용자 ID · %1$s</string>
+    <string name="pro_buy">한 번 구매 · %1$s</string>
+    <string name="pro_buy_label">한 번 구매</string>
+    <string name="pro_device_unavailable">이 기기의 무료 이용 자격을 확인할 수 없습니다.</string>
+    <string name="vip_models_description">PowerReadr AI가 제공하는 모델입니다. 모델은 자동으로 선택됩니다.</string>
+    <string name="vip_models_disabled">이 버전에서는 내장 AI를 사용할 수 없습니다.</string>
+    <string name="vip_models_error">모델을 불러올 수 없습니다.</string>
+</resources>

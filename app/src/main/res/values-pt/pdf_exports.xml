@@ -1,0 +1,27 @@
+<resources>
+    <string name="pdf_margin_view_only">Só muda a visualização, sem alterar o arquivo</string>
+    <string name="pdf_export_scan_question">Este PDF foi digitalizado?</string>
+    <string name="pdf_export_scan_note">As páginas digitalizadas precisam de OCR. Uma cópia pesquisável do PDF será salva antes de criar o EPUB.</string>
+    <string name="pdf_export_ocr_source">Escolha o método de OCR</string>
+    <string name="pdf_export_upload_note">O PDF inteiro é enviado uma vez por HTTPS. Veja os resultados por página ou cancele na lista de tarefas.</string>
+    <string name="pdf_export_text">PDF de texto: exportar EPUB</string>
+    <string name="pdf_export_scan">PDF digitalizado: executar OCR primeiro</string>
+    <string name="pdf_export_local">OCR no dispositivo</string>
+    <string name="pdf_export_remote">Enviar para OCR no servidor</string>
+    <string name="pdf_export_save_first">Salve as alterações do PDF antes de exportar.</string>
+    <string name="pdf_ocr_remote_error">OCR no servidor indisponível. Tente novamente ou use o OCR local.</string>
+    <string name="remote_pdf_queued">Na fila</string>
+    <string name="remote_pdf_running">Reconhecendo</string>
+    <string name="remote_pdf_expired">Resultado expirado</string>
+    <string name="remote_pdf_upload">Enviando</string>
+    <string name="remote_pdf_cancel">Cancelar tarefa</string>
+    <string name="remote_pdf_save">Salvar PDF com OCR</string>
+    <string name="pdf_upload_confirming">Aguardando confirmação do servidor</string>
+    <string name="pdf_upload_timeout">O tempo de envio expirou. Tente novamente para verificar se o servidor recebeu o PDF.</string>
+    <string name="pdf_comfort_reading">Leitura confortável (EPUB)</string>
+    <string name="pdf_crop_width_locked">Largura de leitura fixada. Use dois dedos para reajustar.</string>
+    <string name="pdf_restore_width">Restaurar largura da página</string>
+    <string name="ocr_layout_hint">Indicado para texto impresso nítido em chinês e inglês, horizontal e em uma coluna. Texto vertical, manuscritos, tabelas e várias colunas podem apresentar erros de reconhecimento ou de ordem de leitura.</string>
+    <string name="pdf_previous_export">Usar esta exportação anterior?</string>
+    <string name="pdf_dark_scan">Escuro + inverter digitalizações</string>
+</resources>

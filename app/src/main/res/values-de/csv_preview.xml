@@ -1,0 +1,4 @@
+<resources>
+    <string name="csv_preview_opened">Als XLSX geöffnet. Die Originaldatei bleibt unverändert.</string>
+    <string name="csv_preview_limit">Pro CSV-Datei sind maximal 8 MB und 200.000 Zellen zulässig.</string>
+</resources>

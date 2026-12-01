@@ -1,0 +1,5 @@
+<resources>
+    <string name="subscription_verifying">Đã thanh toán. Đang kích hoạt AI…</string>
+    <string name="subscription_retry_status">Đã thanh toán nhưng chưa xác minh được quyền truy cập.</string>
+    <string name="subscription_retry">Xác minh lại</string>
+</resources>

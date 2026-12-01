@@ -1,0 +1,5 @@
+<resources>
+    <string name="subscription_verifying">支払いが完了しました。AI を有効にしています…</string>
+    <string name="subscription_retry_status">支払い済みです。利用権を確認できませんでした。</string>
+    <string name="subscription_retry">もう一度確認</string>
+</resources>

@@ -1,0 +1,31 @@
+{
+  "builtFrom": "Mobile source trees in craft_proj with Android document host adapters",
+  "engines": [
+    {
+      "name": "pdfcraft",
+      "tag": "v0.21.1",
+      "source": "craft_proj/pdfcraft-0.21.1"
+    },
+    {
+      "name": "wordcraft",
+      "tag": "v0.18.1",
+      "source": "craft_proj/wordcraft-0.18.1"
+    },
+    {
+      "name": "gridcraft",
+      "tag": "v0.19.1",
+      "source": "craft_proj/gridcraft-0.19.1"
+    },
+    {
+      "name": "deckcraft",
+      "tag": "v0.18.1",
+      "source": "craft_proj/deckcraft-0.18.1"
+    }
+  ],
+  "font": {
+    "repository": "storytold/craft-fonts",
+    "commit": "aced4137c022f1f587624d48e81ec77e1914a9cc",
+    "sha256": "f799a538a3355877e597a0ae04050e897932c9ae7689eb9227c2953c5dd549ea",
+    "license": "OFL-1.1"
+  }
+}

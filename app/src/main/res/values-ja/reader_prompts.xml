@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="word_reader_prompts">
+        <item>重要な結論とその根拠となる原文を示して。</item>
+        <item>章ごとに短い読書ガイドを作って。</item>
+    </string-array>
+    <string-array name="sheet_reader_prompts">
+        <item>比較に使える列はどれ？</item>
+        <item>同じ指標の最大値と最小値をセル番地付きで教えて。</item>
+    </string-array>
+    <string-array name="slide_reader_prompts">
+        <item>各スライドの要点を一文ずつまとめて。</item>
+        <item>発表者ノートだけにある情報をスライド番号付きで教えて。</item>
+    </string-array>
+    <string-array name="pdf_reader_prompts">
+        <item>主な結論と掲載ページを教えて。</item>
+        <item>この PDF を読みやすくするレイアウトを提案して。</item>
+    </string-array>
+    <string-array name="markdown_reader_prompts">
+        <item>この Markdown の手順をチェックリストにして。</item>
+        <item>本文の例を順番に解説して。</item>
+    </string-array>
+    <string name="pdf_page_prompt">%1$d ページをわかりやすく説明して。</string>
+    <string name="slide_page_prompt">スライド %1$d の趣旨を、ノートがあれば含めて教えて。</string>
+    <string name="sheet_cell_prompt">「%1$s」のセル %2$s を周囲の見出しから説明して。</string>
+    <string name="word_heading_prompt">「%1$s」の要点は？</string>
+</resources>

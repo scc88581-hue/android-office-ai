@@ -1,0 +1,17 @@
+<resources>
+    <string name="pro_description">Lesen ist kostenlos. Jedes erweiterte Dokumentwerkzeug ist einmal pro Kalendermonat (UTC) gratis. Ein Einmalkauf schaltet alle frei.</string>
+    <string name="pro_limit">Für diesen Monat bereits genutzt.</string>
+    <string name="pro_busy">Das Werkzeug wird bereits verwendet.</string>
+    <string name="pro_network">Verbindung prüfen und erneut versuchen.</string>
+    <string name="pro_unavailable">Kauf bei Google Play derzeit nicht verfügbar.</string>
+    <string name="pro_pending">Zahlung ausstehend.</string>
+    <string name="pro_owned">PowerReadr Pro ist freigeschaltet.</string>
+    <string name="pro_restore">Kauf wiederherstellen</string>
+    <string name="pro_user">Benutzer-ID · %1$s</string>
+    <string name="pro_buy">Einmalkauf · %1$s</string>
+    <string name="pro_buy_label">Einmalkauf</string>
+    <string name="pro_device_unavailable">Das Gerät konnte für die Gratisnutzung nicht bestätigt werden.</string>
+    <string name="vip_models_description">PowerReadr AI wählt das Modell automatisch aus.</string>
+    <string name="vip_models_disabled">Die integrierte KI ist in dieser Version nicht verfügbar.</string>
+    <string name="vip_models_error">Modelle konnten nicht geladen werden.</string>
+</resources>

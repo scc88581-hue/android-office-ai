@@ -1,0 +1,7 @@
+<resources>
+    <string name="feedback_notice">Tu mensaje se enviará al desarrollador.</string>
+    <string name="feedback_sending">Enviando…</string>
+    <string name="feedback_sent">Mensaje recibido. Gracias.</string>
+    <string name="feedback_failed">Error al enviar. El borrador está guardado. Vuelve a intentarlo.</string>
+    <string name="feedback_invalid">Escribe un mensaje de hasta 5000 caracteres.</string>
+</resources>

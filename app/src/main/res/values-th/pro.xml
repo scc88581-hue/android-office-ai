@@ -1,0 +1,17 @@
+<resources>
+    <string name="pro_description">อ่านฟรี เครื่องมือเอกสารขั้นสูงแต่ละรายการใช้ฟรีเดือนละครั้ง (UTC) ซื้อครั้งเดียวเพื่อปลดล็อกทั้งหมด</string>
+    <string name="pro_limit">ใช้สิทธิ์ฟรีของเดือนนี้แล้ว</string>
+    <string name="pro_busy">เครื่องมือนี้กำลังทำงาน</string>
+    <string name="pro_network">ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="pro_unavailable">ยังซื้อผ่าน Google Play ไม่ได้</string>
+    <string name="pro_pending">กำลังรอการชำระเงิน</string>
+    <string name="pro_owned">ปลดล็อก PowerReadr Pro แล้ว</string>
+    <string name="pro_restore">กู้คืนการซื้อ</string>
+    <string name="pro_user">รหัสผู้ใช้ · %1$s</string>
+    <string name="pro_buy">ซื้อครั้งเดียว · %1$s</string>
+    <string name="pro_buy_label">ซื้อครั้งเดียว</string>
+    <string name="pro_device_unavailable">ไม่สามารถยืนยันอุปกรณ์สำหรับการทดลองใช้</string>
+    <string name="vip_models_description">PowerReadr AI จะเลือกโมเดลให้โดยอัตโนมัติ</string>
+    <string name="vip_models_disabled">เวอร์ชันนี้ไม่รองรับ AI ในตัว</string>
+    <string name="vip_models_error">โหลดรายการโมเดลไม่สำเร็จ</string>
+</resources>

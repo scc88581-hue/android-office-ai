@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' data: 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src blob:; font-src 'self'">
+<link rel="stylesheet" href="jsoneditor.min.css"><link rel="stylesheet" href="viewer.css">
+<title>JSON 查看器</title></head><body>
+<div id="status" role="status" aria-live="polite">正在读取文件…</div>
+<div id="editor" aria-label="JSON 内容"></div>
+<nav aria-label="JSON 查看工具"><button id="tree" disabled>树形</button><button id="code" disabled>源码</button><button id="validate" disabled>校验</button><button id="format" hidden>美化</button><button id="expand" disabled>全部展开</button><button id="collapse" disabled>全部折叠</button></nav>
+<script src="jsoneditor.min.js"></script><script src="formatter.js"></script><script src="viewer.js"></script>
+</body></html>

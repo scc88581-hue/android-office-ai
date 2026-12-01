@@ -1,0 +1,8 @@
+<resources>
+    <string name="chat_files_library">应用书库</string>
+    <string name="chat_files_unavailable">文件不可用，可能已移动、删除或失去访问权限，请重新搜索或导入。</string>
+    <string name="chat_files_preview_only">此格式可打开阅读，暂不支持附加给 AI 处理。</string>
+    <string name="chat_files_large">AI 文件处理支持不超过 12 MB 的文件。</string>
+    <string name="chat_files_word_only">AI 编辑目前支持 Word（.docx），请选择 Word 文件。</string>
+    <string name="chat_files_choose_first">请先从搜索结果中选择文件作为附件，再发送修改要求。目前没有修改任何文件。</string>
+</resources>

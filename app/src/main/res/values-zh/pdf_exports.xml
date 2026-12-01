@@ -1,0 +1,27 @@
+<resources>
+    <string name="pdf_margin_view_only">仅调整阅读视图，不修改文件</string>
+    <string name="pdf_export_scan_question">这是扫描件吗？</string>
+    <string name="pdf_export_scan_note">扫描件需先识别文字。将先保存可搜索的 PDF 副本，再导出 EPUB。</string>
+    <string name="pdf_export_ocr_source">选择 OCR 识别方式</string>
+    <string name="pdf_export_upload_note">服务器 OCR 会通过 HTTPS 一次上传整份 PDF。可在任务列表查看逐页结果或取消任务。</string>
+    <string name="pdf_export_text">文字 PDF，直接导出 EPUB</string>
+    <string name="pdf_export_scan">扫描件，先导出 OCR</string>
+    <string name="pdf_export_local">本机 OCR</string>
+    <string name="pdf_export_remote">上传到服务器 OCR</string>
+    <string name="pdf_export_save_first">请先保存 PDF 修改，再导出。</string>
+    <string name="pdf_ocr_remote_error">服务器 OCR 暂不可用，请稍后重试或使用本机 OCR。</string>
+    <string name="remote_pdf_queued">排队中</string>
+    <string name="remote_pdf_running">正在识别</string>
+    <string name="remote_pdf_expired">结果已过期</string>
+    <string name="remote_pdf_upload">正在上传</string>
+    <string name="remote_pdf_cancel">取消任务</string>
+    <string name="remote_pdf_save">保存识别版 PDF</string>
+    <string name="pdf_upload_confirming">正在等待服务器确认</string>
+    <string name="pdf_upload_timeout">上传超时。点重试会先检查服务器是否已收到 PDF。</string>
+    <string name="pdf_comfort_reading">舒适阅读-epub</string>
+    <string name="pdf_crop_width_locked">阅读宽度已固定，可继续双指缩放</string>
+    <string name="pdf_restore_width">恢复页面宽度</string>
+    <string name="ocr_layout_hint">适合清晰的横排、单栏中英文印刷体。竖排古籍、手写稿、表格和多栏文档可能出现错字或阅读顺序错误。</string>
+    <string name="pdf_previous_export">使用这份已有的导出文件？</string>
+    <string name="pdf_dark_scan">深色 + 扫描反色</string>
+</resources>

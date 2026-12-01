@@ -1,0 +1,17 @@
+<resources>
+    <string name="pdf_stage_prepare">Checking PDF pages</string>
+    <string name="pdf_stage_fetch">Downloading OCR results</string>
+    <string name="pdf_stage_assemble">Building PDF pages</string>
+    <string name="pdf_stage_save">Writing PDF</string>
+    <string name="pdf_stage_extract">Extracting text</string>
+    <string name="pdf_stage_reflow">Arranging text and illustrations</string>
+    <string name="pdf_stage_package">Writing EPUB</string>
+    <string name="pdf_stage_import">Adding to library</string>
+    <string name="ocr_copy_in_bin">The saved PDF is in Settings → Recycle bin → Files. You can restore it there.</string>
+    <string name="ocr_copy_missing">The saved PDF is no longer available on this device.</string>
+    <string name="ocr_recreate_copy">Generate another PDF</string>
+    <string name="pdf_upload_busy">The server is busy receiving PDFs (HTTP 429). Try later or choose on-device OCR.</string>
+    <string name="pdf_results_busy">The server is limiting result requests (HTTP 429). Try later or choose on-device OCR.</string>
+    <string name="pdf_import_result">Reading saved recognition results</string>
+    <string name="pdf_result_unavailable">Server results are unavailable. Choose on-device OCR or retry later.</string>
+</resources>

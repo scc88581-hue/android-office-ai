@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ux_home_purpose">開啟自己的檔案，繼續閱讀，或翻譯文字和照片。</string>
+    <string name="ux_continue">繼續閱讀：%1$s</string>
+    <string name="ux_local_route">本地翻譯 · 文字在本機處理</string>
+    <string name="ux_online_route">線上翻譯 · 文字將傳送至已設定的服務</string>
+    <string name="ux_warming">正在準備本地模型…可以先輸入文字</string>
+    <string name="ux_generating">正在翻譯…結果會逐步顯示</string>
+    <string name="ux_model_help">按需下載模型，會消耗流量和儲存空間。下載本地模型不會關閉已設定的線上服務。可在這裡暫停或繼續下載；目前頁面不提供模型刪除入口。</string>
+    <string name="ux_download_detail">%1$s需要模型包，預計佔用%2$s流量和儲存空間。建議使用 Wi-Fi 並預留額外安裝空間。一般閱讀無需模型，可在設定 → 模型管理暫停或繼續。</string>
+    <string name="ux_document_boundary">儲存會更新應用程式內的副本。要將修改後的檔案儲存到指定位置，請使用匯出。</string>
+    <string name="ux_download_title">下載模型包？</string>
+    <string name="ux_download_now">現在下載</string>
+    <string name="ux_download_later">暫不下載</string>
+    <string name="ux_partial_stopped">已停止，已產生的部分結果保留在下方。</string>
+    <string name="ux_model_paused">下載已暫停 · 可在設定 → 模型管理繼續</string>
+    <string name="ux_paused">已暫停</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="subscription_verifying">Zahlung erhalten. KI wird aktiviert…</string>
+    <string name="subscription_retry_status">Zahlung erhalten. Der Zugriff konnte nicht bestätigt werden.</string>
+    <string name="subscription_retry">Erneut prüfen</string>
+</resources>

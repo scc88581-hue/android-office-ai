@@ -1,0 +1,27 @@
+<resources>
+    <string name="pdf_margin_view_only">表示のみ変更します。ファイルは編集されません</string>
+    <string name="pdf_export_scan_question">スキャンした PDF ですか？</string>
+    <string name="pdf_export_scan_note">スキャンしたページには OCR が必要です。検索可能な PDF のコピーを保存してから EPUB に変換します。</string>
+    <string name="pdf_export_ocr_source">OCR の方法を選択</string>
+    <string name="pdf_export_upload_note">サーバー OCR では PDF 全体を HTTPS で一度アップロードします。タスク一覧でページごとの結果を確認したり、処理をキャンセルしたりできます。</string>
+    <string name="pdf_export_text">テキスト PDF：EPUB に変換</string>
+    <string name="pdf_export_scan">スキャン PDF：先に OCR</string>
+    <string name="pdf_export_local">端末内 OCR</string>
+    <string name="pdf_export_remote">アップロードして OCR</string>
+    <string name="pdf_export_save_first">編集内容を保存してから書き出してください。</string>
+    <string name="pdf_ocr_remote_error">サーバー OCR を利用できません。再試行するか、端末内 OCR を選んでください。</string>
+    <string name="remote_pdf_queued">待機中</string>
+    <string name="remote_pdf_running">認識中</string>
+    <string name="remote_pdf_expired">結果の有効期限切れ</string>
+    <string name="remote_pdf_upload">アップロード中</string>
+    <string name="remote_pdf_cancel">タスクをキャンセル</string>
+    <string name="remote_pdf_save">OCR 済み PDF を保存</string>
+    <string name="pdf_upload_confirming">サーバーの確認を待っています</string>
+    <string name="pdf_upload_timeout">アップロードがタイムアウトしました。再試行すると、まず PDF の受信状況を確認します。</string>
+    <string name="pdf_comfort_reading">快適に読む (EPUB)</string>
+    <string name="pdf_crop_width_locked">表示幅を固定しました。ピンチ操作で再調整できます。</string>
+    <string name="pdf_restore_width">ページ幅に戻す</string>
+    <string name="ocr_layout_hint">横書き・1段組の鮮明な中国語と英語の印刷文に適しています。縦書き、手書き、表、段組では文字や読み順に誤りが生じることがあります。</string>
+    <string name="pdf_previous_export">以前の書き出しを使用しますか？</string>
+    <string name="pdf_dark_scan">ダーク＋スキャンの色を反転</string>
+</resources>

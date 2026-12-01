@@ -1,0 +1,27 @@
+<resources>
+    <string name="pdf_margin_view_only">Chỉ đổi cách hiển thị, không sửa tệp</string>
+    <string name="pdf_export_scan_question">Đây có phải là PDF quét không?</string>
+    <string name="pdf_export_scan_note">Các trang quét cần OCR. Ứng dụng sẽ lưu bản PDF có thể tìm kiếm trước khi xuất EPUB.</string>
+    <string name="pdf_export_ocr_source">Chọn cách nhận dạng</string>
+    <string name="pdf_export_upload_note">Toàn bộ PDF được tải lên một lần qua HTTPS. Xem kết quả từng trang hoặc hủy trong danh sách tác vụ.</string>
+    <string name="pdf_export_text">PDF văn bản: xuất EPUB</string>
+    <string name="pdf_export_scan">PDF quét: chạy OCR trước</string>
+    <string name="pdf_export_local">OCR trên thiết bị</string>
+    <string name="pdf_export_remote">Tải trang lên để chạy OCR</string>
+    <string name="pdf_export_save_first">Hãy lưu các thay đổi trước khi xuất PDF.</string>
+    <string name="pdf_ocr_remote_error">Không thể dùng OCR máy chủ. Hãy thử lại hoặc dùng OCR trên thiết bị.</string>
+    <string name="remote_pdf_queued">Đang chờ</string>
+    <string name="remote_pdf_running">Đang nhận dạng</string>
+    <string name="remote_pdf_expired">Kết quả đã hết hạn</string>
+    <string name="remote_pdf_upload">Đang tải lên</string>
+    <string name="remote_pdf_cancel">Hủy tác vụ</string>
+    <string name="remote_pdf_save">Lưu PDF đã OCR</string>
+    <string name="pdf_upload_confirming">Đang chờ máy chủ xác nhận</string>
+    <string name="pdf_upload_timeout">Đã hết thời gian tải lên. Hãy thử lại để kiểm tra xem máy chủ đã nhận PDF chưa.</string>
+    <string name="pdf_comfort_reading">Đọc dễ hơn (EPUB)</string>
+    <string name="pdf_crop_width_locked">Đã cố định chiều rộng. Dùng hai ngón tay để điều chỉnh lại.</string>
+    <string name="pdf_restore_width">Khôi phục chiều rộng trang</string>
+    <string name="ocr_layout_hint">Phù hợp với văn bản in rõ bằng tiếng Trung và tiếng Anh, trình bày ngang một cột. Chữ dọc, chữ viết tay, bảng và nhiều cột có thể bị nhận sai chữ hoặc thứ tự đọc.</string>
+    <string name="pdf_previous_export">Dùng bản xuất trước đây?</string>
+    <string name="pdf_dark_scan">Tối + đảo màu bản quét</string>
+</resources>

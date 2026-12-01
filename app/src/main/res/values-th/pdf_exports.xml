@@ -1,0 +1,27 @@
+<resources>
+    <string name="pdf_margin_view_only">ปรับเฉพาะมุมมองการอ่าน ไม่แก้ไขไฟล์</string>
+    <string name="pdf_export_scan_question">เป็น PDF ที่สแกนมาหรือไม่</string>
+    <string name="pdf_export_scan_note">หน้าที่สแกนต้องใช้ OCR ระบบจะบันทึกสำเนา PDF ที่ค้นหาข้อความได้ก่อนสร้าง EPUB</string>
+    <string name="pdf_export_ocr_source">เลือกวิธี OCR</string>
+    <string name="pdf_export_upload_note">ระบบจะอัปโหลด PDF ทั้งไฟล์ผ่าน HTTPS หนึ่งครั้ง ดูผลแต่ละหน้าหรือยกเลิกได้จากรายการงาน</string>
+    <string name="pdf_export_text">PDF ข้อความ: ส่งออก EPUB</string>
+    <string name="pdf_export_scan">PDF สแกน: ทำ OCR ก่อน</string>
+    <string name="pdf_export_local">ทำ OCR บนอุปกรณ์</string>
+    <string name="pdf_export_remote">อัปโหลดเพื่อทำ OCR บนเซิร์ฟเวอร์</string>
+    <string name="pdf_export_save_first">บันทึกการแก้ไข PDF ก่อนส่งออก</string>
+    <string name="pdf_ocr_remote_error">ใช้ OCR บนเซิร์ฟเวอร์ไม่ได้ โปรดลองอีกครั้งหรือใช้ OCR บนอุปกรณ์</string>
+    <string name="remote_pdf_queued">อยู่ในคิว</string>
+    <string name="remote_pdf_running">กำลังรู้จำ</string>
+    <string name="remote_pdf_expired">ผลลัพธ์หมดอายุ</string>
+    <string name="remote_pdf_upload">กำลังอัปโหลด</string>
+    <string name="remote_pdf_cancel">ยกเลิกงาน</string>
+    <string name="remote_pdf_save">บันทึก PDF ที่ผ่าน OCR</string>
+    <string name="pdf_upload_confirming">กำลังรอการยืนยันจากเซิร์ฟเวอร์</string>
+    <string name="pdf_upload_timeout">อัปโหลดหมดเวลา ลองอีกครั้งเพื่อตรวจสอบว่าเซิร์ฟเวอร์ได้รับ PDF แล้วหรือยัง</string>
+    <string name="pdf_comfort_reading">อ่านสบาย (EPUB)</string>
+    <string name="pdf_crop_width_locked">ล็อกความกว้างแล้ว ใช้สองนิ้วซูมเพื่อปรับได้อีกครั้ง</string>
+    <string name="pdf_restore_width">คืนค่าความกว้างหน้า</string>
+    <string name="ocr_layout_hint">เหมาะกับตัวพิมพ์ภาษาจีนและอังกฤษที่ชัดเจนแบบแนวนอนคอลัมน์เดียว ข้อความแนวตั้ง ลายมือ ตาราง และหลายคอลัมน์อาจอ่านตัวอักษรหรือลำดับผิด</string>
+    <string name="pdf_previous_export">ใช้ไฟล์ที่เคยส่งออกนี้ไหม</string>
+    <string name="pdf_dark_scan">โหมดมืด + กลับสีหน้าสแกน</string>
+</resources>

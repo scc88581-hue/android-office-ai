@@ -1,0 +1,13 @@
+<resources>
+    <string name="pdf_stage_prepare">Đang kiểm tra các trang PDF</string>
+    <string name="pdf_stage_fetch">Đang tải kết quả nhận dạng từng trang</string>
+    <string name="pdf_stage_assemble">Đang tạo các trang PDF</string>
+    <string name="pdf_stage_save">Đang ghi tệp PDF</string>
+    <string name="pdf_stage_extract">Đang trích xuất văn bản</string>
+    <string name="pdf_stage_reflow">Đang sắp xếp văn bản và hình minh họa</string>
+    <string name="pdf_stage_package">Đang ghi tệp EPUB</string>
+    <string name="pdf_stage_import">Đang thêm vào thư viện</string>
+    <string name="ocr_copy_in_bin">Bạn có thể khôi phục tệp PDF đã lưu tại Cài đặt → Thùng rác → Tệp.</string>
+    <string name="ocr_copy_missing">Tệp PDF đã lưu không còn trên thiết bị này.</string>
+    <string name="ocr_recreate_copy">Tạo lại PDF</string>
+</resources>

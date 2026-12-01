@@ -1,0 +1,4 @@
+<resources>
+    <string name="ocr_first_download">Les modèles nécessaires sont téléchargés à la première utilisation, puis disponibles hors connexion.</string>
+    <string name="ocr_downloading_model">Téléchargement du modèle de reconnaissance</string>
+</resources>

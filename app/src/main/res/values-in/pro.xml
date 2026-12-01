@@ -1,0 +1,17 @@
+<resources>
+    <string name="pro_description">Membaca gratis. Setiap alat dokumen lanjutan dapat digunakan gratis sekali per bulan (UTC). Beli sekali untuk membuka semuanya.</string>
+    <string name="pro_limit">Jatah gratis bulan ini telah digunakan.</string>
+    <string name="pro_busy">Alat ini sedang digunakan.</string>
+    <string name="pro_network">Periksa koneksi dan coba lagi.</string>
+    <string name="pro_unavailable">Pembelian Google Play belum tersedia.</string>
+    <string name="pro_pending">Pembayaran tertunda.</string>
+    <string name="pro_owned">PowerReadr Pro aktif.</string>
+    <string name="pro_restore">Pulihkan pembelian</string>
+    <string name="pro_user">ID pengguna · %1$s</string>
+    <string name="pro_buy">Beli sekali · %1$s</string>
+    <string name="pro_buy_label">Beli sekali</string>
+    <string name="pro_device_unavailable">Perangkat ini tidak dapat diverifikasi untuk uji coba.</string>
+    <string name="vip_models_description">Model dari PowerReadr AI dipilih secara otomatis.</string>
+    <string name="vip_models_disabled">AI bawaan tidak tersedia dalam versi ini.</string>
+    <string name="vip_models_error">Daftar model gagal dimuat.</string>
+</resources>

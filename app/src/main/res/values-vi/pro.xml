@@ -1,0 +1,17 @@
+<resources>
+    <string name="pro_description">Đọc miễn phí. Mỗi công cụ tài liệu nâng cao được dùng miễn phí một lần mỗi tháng (UTC). Mua một lần để mở khóa tất cả.</string>
+    <string name="pro_limit">Đã dùng hết lượt miễn phí tháng này.</string>
+    <string name="pro_busy">Công cụ đang chạy.</string>
+    <string name="pro_network">Hãy kiểm tra kết nối và thử lại.</string>
+    <string name="pro_unavailable">Chưa thể mua qua Google Play.</string>
+    <string name="pro_pending">Đang chờ thanh toán.</string>
+    <string name="pro_owned">Đã mở khóa PowerReadr Pro.</string>
+    <string name="pro_restore">Khôi phục giao dịch</string>
+    <string name="pro_user">ID người dùng · %1$s</string>
+    <string name="pro_buy">Mua một lần · %1$s</string>
+    <string name="pro_buy_label">Mua một lần</string>
+    <string name="pro_device_unavailable">Không thể xác minh thiết bị cho lượt dùng thử.</string>
+    <string name="vip_models_description">Các mô hình do PowerReadr AI cung cấp và tự động chọn.</string>
+    <string name="vip_models_disabled">Phiên bản này chưa bật AI tích hợp.</string>
+    <string name="vip_models_error">Không thể tải danh sách mô hình.</string>
+</resources>

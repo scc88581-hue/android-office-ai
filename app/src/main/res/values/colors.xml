@@ -1,0 +1,10 @@
+<resources>
+    <!-- Launcher mark and splash screen. Same palette as design/icon/*.svg. -->
+    <color name="icon_background">#E32938</color>
+    <color name="icon_page">#F8EEDB</color>
+    <color name="icon_page_back">#E8DFCA</color>
+    <color name="icon_source_lines">#22314E</color>
+    <color name="icon_accent">#C9552F</color>
+    <color name="icon_glyph">#F7F1E3</color>
+    <color name="splash_background">#FCF6EB</color>
+</resources>

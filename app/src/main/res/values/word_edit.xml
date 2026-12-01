@@ -1,0 +1,4 @@
+<resources>
+    <string name="word_legacy_save_format">Word 97–2003 (.doc) is read-only.</string>
+    <string name="craft_view_only_source">This document is read-only.</string>
+</resources>

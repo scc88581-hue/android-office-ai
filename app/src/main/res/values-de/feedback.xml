@@ -1,0 +1,7 @@
+<resources>
+    <string name="feedback_notice">Deine Nachricht wird an den Entwickler gesendet.</string>
+    <string name="feedback_sending">Wird gesendet…</string>
+    <string name="feedback_sent">Nachricht erhalten. Vielen Dank.</string>
+    <string name="feedback_failed">Senden fehlgeschlagen. Dein Entwurf wurde gespeichert. Versuche es erneut.</string>
+    <string name="feedback_invalid">Gib einen Text mit höchstens 5000 Zeichen ein.</string>
+</resources>

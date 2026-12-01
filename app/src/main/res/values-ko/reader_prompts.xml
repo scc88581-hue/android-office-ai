@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="word_reader_prompts">
+        <item>핵심 결론과 이를 뒷받침하는 원문을 보여 줘.</item>
+        <item>절별로 짧은 읽기 안내를 만들어 줘.</item>
+    </string-array>
+    <string-array name="sheet_reader_prompts">
+        <item>데이터를 비교할 때 어떤 열이 유용해?</item>
+        <item>같은 지표의 최댓값과 최솟값을 셀 주소와 함께 알려 줘.</item>
+    </string-array>
+    <string-array name="slide_reader_prompts">
+        <item>슬라이드마다 한 문장으로 요약해 줘.</item>
+        <item>발표자 노트에만 나오는 내용을 슬라이드 번호와 함께 알려 줘.</item>
+    </string-array>
+    <string-array name="pdf_reader_prompts">
+        <item>주요 결론을 페이지 번호와 함께 요약해 줘.</item>
+        <item>이 PDF를 더 읽기 쉽게 배치하는 방법을 제안해 줘.</item>
+    </string-array>
+    <string-array name="markdown_reader_prompts">
+        <item>이 Markdown의 절차를 체크리스트로 만들어 줘.</item>
+        <item>예시를 원문 순서대로 설명해 줘.</item>
+    </string-array>
+    <string name="pdf_page_prompt">%1$d페이지를 쉽게 설명해 줘.</string>
+    <string name="slide_page_prompt">슬라이드 %1$d의 요점은 뭐야? 노트가 있으면 포함해 줘.</string>
+    <string name="sheet_cell_prompt">‘%1$s’ 시트의 %2$s 셀을 주변 머리글과 함께 설명해 줘.</string>
+    <string name="word_heading_prompt">‘%1$s’ 절의 핵심은 뭐야?</string>
+</resources>

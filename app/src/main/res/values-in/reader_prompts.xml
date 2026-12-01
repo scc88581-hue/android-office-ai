@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="word_reader_prompts">
+        <item>Apa kesimpulan utamanya dan bagian mana yang mendukungnya?</item>
+        <item>Buat panduan baca singkat per bagian.</item>
+    </string-array>
+    <string-array name="sheet_reader_prompts">
+        <item>Kolom mana yang cocok untuk membandingkan data?</item>
+        <item>Cari nilai tertinggi dan terendah untuk satu ukuran beserta alamat selnya.</item>
+    </string-array>
+    <string-array name="slide_reader_prompts">
+        <item>Ringkas tiap slide dalam satu kalimat.</item>
+        <item>Apa yang hanya disebut di catatan pembicara? Sertakan nomor slide.</item>
+    </string-array>
+    <string-array name="pdf_reader_prompts">
+        <item>Ringkas temuan utama beserta nomor halaman.</item>
+        <item>Sarankan tata letak PDF yang lebih nyaman dibaca.</item>
+    </string-array>
+    <string-array name="markdown_reader_prompts">
+        <item>Ubah langkah dalam Markdown ini menjadi daftar periksa.</item>
+        <item>Jelaskan contoh sesuai urutan aslinya.</item>
+    </string-array>
+    <string name="pdf_page_prompt">Jelaskan halaman %1$d dengan bahasa sederhana.</string>
+    <string name="slide_page_prompt">Apa inti slide %1$d? Sertakan catatan jika ada.</string>
+    <string name="sheet_cell_prompt">Jelaskan sel %2$s pada lembar “%1$s” berdasarkan label sekitarnya.</string>
+    <string name="word_heading_prompt">Apa inti bagian “%1$s”?</string>
+</resources>

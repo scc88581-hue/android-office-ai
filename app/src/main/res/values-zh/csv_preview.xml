@@ -1,0 +1,4 @@
+<resources>
+    <string name="csv_preview_opened">以 XLSX 格式打开，不影响源文件。</string>
+    <string name="csv_preview_limit">单文件上限为 8 MB、20 万个单元格。</string>
+</resources>

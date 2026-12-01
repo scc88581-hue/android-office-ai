@@ -1,0 +1,8 @@
+<resources>
+    <string name="chat_files_library">App library</string>
+    <string name="chat_files_unavailable">File unavailable. It may have moved, been deleted, or access was revoked. Search again or import it.</string>
+    <string name="chat_files_preview_only">This format can be opened for reading, but cannot be attached for AI processing.</string>
+    <string name="chat_files_large">AI file processing supports files up to 12 MB.</string>
+    <string name="chat_files_word_only">AI editing currently supports Word (.docx). Please select a Word file.</string>
+    <string name="chat_files_choose_first">Please choose a file from the search results as an attachment, then send your editing instructions. No file has been changed.</string>
+</resources>

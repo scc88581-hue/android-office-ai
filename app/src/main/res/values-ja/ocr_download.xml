@@ -1,0 +1,4 @@
+<resources>
+    <string name="ocr_first_download">初回は必要なモデルをダウンロードします。保存後はオフラインで使えます。</string>
+    <string name="ocr_downloading_model">文字認識モデルをダウンロード中</string>
+</resources>

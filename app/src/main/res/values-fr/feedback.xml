@@ -1,0 +1,7 @@
+<resources>
+    <string name="feedback_notice">Votre message sera envoyé au développeur.</string>
+    <string name="feedback_sending">Envoi en cours…</string>
+    <string name="feedback_sent">Message reçu. Merci.</string>
+    <string name="feedback_failed">Échec de l’envoi. Votre brouillon est enregistré. Réessayez.</string>
+    <string name="feedback_invalid">Saisissez un texte de 5 000 caractères maximum.</string>
+</resources>

@@ -1,0 +1,55 @@
+2026-11-04：WebView / WASM 分阶段与多引擎同页测试
+
+环境：Android API 35 模拟器，4 GiB RAM，4 vCPU，WebView 124；ARM64 release
+测试构建，保留正式构建的 R8 优化与签名，仅增加测试 Activity 和探针。
+进程内存为 App 主进程 + 其 WebView 渲染进程的 PSS；不是 APK 文件大小，也不是
+单个 WASM 的线性内存。模拟器结果不能替代真机，磁盘缓存没有清除。
+
+空浏览器基线（四次独立测量约值）：
+App 首页：45–47 MiB。
+App + 空 WebView：117–118 MiB；浏览器增量约 71–72 MiB。
+创建 WebView 到空宿主页两帧就绪：212–239 ms。
+
+单独初始化一个 WASM，未打开文件，等待 5 秒后采样：
+WordCraft：总 PSS 324 MiB，较空浏览器增加约 207 MiB。
+DeckCraft：总 PSS 238 MiB，较空浏览器增加约 120 MiB。
+PdfCraft：总 PSS 210 MiB，较空浏览器增加约 93 MiB。
+GridCraft：总 PSS 297 MiB，较空浏览器增加约 179 MiB。
+这些是独立进程实验；不要把四行总值直接相加。
+
+固定一个 WebView 和宿主页，按需重建 WASM iframe，连续三轮中位数：
+               WASM到就绪       打开A测试文件       已驻留引擎换B文件
+WordCraft      693 ms           313 ms              56 ms
+DeckCraft      686 ms           109 ms              23 ms
+PdfCraft       414 ms            38 ms              28 ms
+GridCraft      628 ms            76 ms              20 ms
+WASM到就绪包括 HTML/JS、本地 WASM 读取、编译/实例化和应用初始化。
+桥接 ready 后检查 canvas backing dimensions 并等两帧；文档时间为应用加载成功
+标记，不能解释为所有页面/图片均已完成绘制。测试文件很小。
+
+同一 WebView / 同一宿主页，四个独立 iframe 同时保留四个 WASM：
+空引擎全部就绪：总 PSS 588 MiB。
+每种引擎分别打开一个小文件：总 PSS 638 MiB。
+仅 Word iframe 可见、另外三个 visibility:hidden：总 PSS 638 MiB。
+四个文档均记录 documents=1；宿主页 UUID 不变。隐藏没有释放引擎内存。
+当前采样无交换占用（TOTAL SWAP 0），不是用交换掩盖物理内存占用。
+
+释放 iframe 后不能期待立即回到空 WebView 内存：连续切换实验释放所有 iframe
+5 秒后约 236 MiB，自然空闲约 5 分钟后约 151 MiB（初始约 118 MiB）。
+短时分配、延迟 GC、浏览器缓存会使持续切换采样显著波动；此实验最高采样约
+593 MiB，只是采样最大值，不是完整峰值监测。
+
+结论：
+一个 WebView 承载四个隔离 WASM 可行，节省共用浏览器的开销，但字体、WASM
+堆内存、编译代码和渲染资源并不会自动共享。全部预加载的小文件场景约 0.6 GiB。
+仅预热浏览器主要省约 0.2 秒，仍须支付约 0.4–0.7 秒 WASM 初始化。
+保留 WASM 实例才可将小文件切换降到几十毫秒。需要暂停隐藏引擎并响应内存压力；
+不能承诺系统后台永远不回收，也不能承诺复杂文件秒开。
+
+测试代码：
+app/src/debug/java/com/tools123/epubreader/debug/CraftLoadBenchActivity.kt
+app/src/debug/assets/craft-bench/
+scripts/test-craft-load-stages.cjs
+scripts/test-craft-multi-wasm.cjs
+原始结果：native/craft/build/load-stages.json、isolated-*.json、multi-wasm.json。
+本次未修改正式版的单引擎 90 秒缓存策略。项目根目录正式 APK 保持原样。

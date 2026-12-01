@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
+  <title>GridCraft</title>
+    <script src="../../craft/shared-fonts.js" data-fonts="../../craft/fonts/"></script>
+    <script src="../../craft/locale.js"></script>
+  <link rel="icon" href="./gridcraft-45f84b7721cb79a9.ico"/>
+  
+<script type="module">
+import init, * as bindings from './gridcraft-web-68e42de1d0d7c070.js';
+window.gridcraftDeferredStart = true;
+const wasm = await init({ module_or_path: './gridcraft-web-1ae667c2c8d4667e_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+await window.craftSharedFonts(bindings, "gridcraft").catch(error => console.error("Bundled GridCraft fonts:", error));
+bindings.gridcraft_start();
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: clip; background: #f3f3f3; }
+    #gridcraft-stage { position: relative; height: 100%; }
+    #gridcraft_canvas { touch-action: none; position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #gridcraft_loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #555; font: 14px system-ui, sans-serif; pointer-events: none; }
+  </style>
+<link rel="modulepreload" href="./gridcraft-web-68e42de1d0d7c070.js" crossorigin="anonymous"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous"><link rel="preload" href="./gridcraft-web-1ae667c2c8d4667e_bg.wasm" crossorigin="anonymous" as="fetch" type="application/wasm"></head>
+<body>
+  <div id="gridcraft-stage"><canvas id="gridcraft_canvas"></canvas></div>
+  <div id="gridcraft_loading">Loading GridCraft&hellip;</div>
+</body>
+</html>

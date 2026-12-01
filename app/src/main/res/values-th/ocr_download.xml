@@ -1,0 +1,4 @@
+<resources>
+    <string name="ocr_first_download">ระบบจะดาวน์โหลดโมเดลที่จำเป็นในการใช้งานครั้งแรก จากนั้นจะใช้งานแบบออฟไลน์ได้</string>
+    <string name="ocr_downloading_model">กำลังดาวน์โหลดโมเดลรู้จำข้อความ</string>
+</resources>

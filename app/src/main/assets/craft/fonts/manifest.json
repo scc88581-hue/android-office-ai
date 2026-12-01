@@ -1,0 +1,61 @@
+{
+  "comment": "One copy of every font the bundled engines draw from. Each engine loads only the faces listed for it; see shared-fonts.js.",
+  "faces": [
+    {
+      "family": "LXGW WenKai Lite",
+      "style": "Regular",
+      "scripts": ["Hans", "Hant"],
+      "file": "LXGWWenKaiLite-Regular.ttf",
+      "licence": "OFL-1.1",
+      "engines": ["wordcraft", "deckcraft", "gridcraft"]
+    },
+    {
+      "family": "BIZ UDPGothic",
+      "style": "Regular",
+      "scripts": ["Jpan"],
+      "file": "BIZUDPGothic-Regular.ttf",
+      "licence": "OFL-1.1",
+      "engines": ["deckcraft", "gridcraft"]
+    },
+    {
+      "family": "BIZ UDPGothic",
+      "style": "Bold",
+      "scripts": ["Jpan"],
+      "file": "BIZUDPGothic-Bold.ttf",
+      "licence": "OFL-1.1",
+      "engines": ["gridcraft"]
+    },
+    {
+      "family": "NanumGothic",
+      "style": "Regular",
+      "scripts": ["Hang", "Kore"],
+      "file": "NanumGothic-Regular.ttf",
+      "licence": "OFL-1.1",
+      "engines": ["gridcraft"]
+    },
+    {
+      "family": "Noto Sans Arabic",
+      "style": "Regular",
+      "scripts": ["Arab"],
+      "file": "NotoSansArabic.ttf",
+      "licence": "OFL-1.1",
+      "engines": ["gridcraft"]
+    },
+    {
+      "family": "Noto Sans Symbols",
+      "style": "Regular",
+      "scripts": ["Zsym"],
+      "file": "NotoSansSymbols.ttf",
+      "licence": "OFL-1.1",
+      "engines": ["gridcraft"]
+    },
+    {
+      "family": "Noto Sans Symbols 2",
+      "style": "Regular",
+      "scripts": ["Zsym"],
+      "file": "NotoSansSymbols2-Regular.ttf",
+      "licence": "OFL-1.1",
+      "engines": ["gridcraft"]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+<resources>
+    <string name="feedback_notice">Tin nhắn của bạn sẽ được gửi đến nhà phát triển.</string>
+    <string name="feedback_sending">Đang gửi…</string>
+    <string name="feedback_sent">Đã nhận được tin nhắn. Cảm ơn bạn.</string>
+    <string name="feedback_failed">Gửi không thành công. Đã lưu bản nháp. Vui lòng thử lại.</string>
+    <string name="feedback_invalid">Nhập nội dung tối đa 5.000 ký tự.</string>
+</resources>

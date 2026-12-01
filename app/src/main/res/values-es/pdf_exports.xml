@@ -1,0 +1,27 @@
+<resources>
+    <string name="pdf_margin_view_only">Solo cambia la vista de lectura, no el archivo</string>
+    <string name="pdf_export_scan_question">¿Es un PDF escaneado?</string>
+    <string name="pdf_export_scan_note">Las páginas escaneadas requieren OCR. Se guardará una copia del PDF con texto antes de crear el EPUB.</string>
+    <string name="pdf_export_ocr_source">Elige el método de OCR</string>
+    <string name="pdf_export_upload_note">Se sube el PDF completo una vez por HTTPS. En Tareas puedes revisar cada página o cancelar el OCR.</string>
+    <string name="pdf_export_text">PDF de texto: exportar EPUB</string>
+    <string name="pdf_export_scan">PDF escaneado: aplicar OCR primero</string>
+    <string name="pdf_export_local">OCR en el dispositivo</string>
+    <string name="pdf_export_remote">Subir para OCR en el servidor</string>
+    <string name="pdf_export_save_first">Guarda los cambios del PDF antes de exportar.</string>
+    <string name="pdf_ocr_remote_error">OCR en el servidor no disponible. Inténtalo de nuevo o usa OCR local.</string>
+    <string name="remote_pdf_queued">En cola</string>
+    <string name="remote_pdf_running">Reconociendo</string>
+    <string name="remote_pdf_expired">Resultado caducado</string>
+    <string name="remote_pdf_upload">Subiendo</string>
+    <string name="remote_pdf_cancel">Cancelar tarea</string>
+    <string name="remote_pdf_save">Guardar PDF con OCR</string>
+    <string name="pdf_upload_confirming">Esperando confirmación del servidor</string>
+    <string name="pdf_upload_timeout">Se agotó el tiempo de carga. Al reintentar se comprueba si el servidor recibió el PDF.</string>
+    <string name="pdf_comfort_reading">Lectura cómoda (EPUB)</string>
+    <string name="pdf_crop_width_locked">Ancho de lectura fijado. Usa dos dedos para ajustarlo de nuevo.</string>
+    <string name="pdf_restore_width">Restaurar ancho de página</string>
+    <string name="ocr_layout_hint">Para texto impreso nítido en chino e inglés, horizontal y de una columna. En texto vertical, manuscritos, tablas o varias columnas puede haber errores de reconocimiento u orden de lectura.</string>
+    <string name="pdf_previous_export">¿Usar esta exportación anterior?</string>
+    <string name="pdf_dark_scan">Oscuro + invertir escaneos</string>
+</resources>

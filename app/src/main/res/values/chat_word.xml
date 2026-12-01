@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_word_analyzing">Analyzing request</string>
+    <string name="chat_word_working">Working on Word · Step %1$d</string>
+</resources>

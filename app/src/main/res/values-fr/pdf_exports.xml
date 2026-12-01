@@ -1,0 +1,27 @@
+<resources>
+    <string name="pdf_margin_view_only">Seul l’affichage change, pas le fichier</string>
+    <string name="pdf_export_scan_question">Est-ce un PDF numérisé ?</string>
+    <string name="pdf_export_scan_note">Les pages numérisées nécessitent une reconnaissance de texte. Une copie PDF consultable sera enregistrée avant la création du fichier EPUB.</string>
+    <string name="pdf_export_ocr_source">Choisir la méthode OCR</string>
+    <string name="pdf_export_upload_note">Le PDF entier est envoyé une fois via HTTPS. Consultez les résultats par page ou annulez depuis les tâches.</string>
+    <string name="pdf_export_text">PDF texte : exporter en EPUB</string>
+    <string name="pdf_export_scan">PDF numérisé : lancer l’OCR d’abord</string>
+    <string name="pdf_export_local">OCR sur l’appareil</string>
+    <string name="pdf_export_remote">Envoyer pour OCR sur serveur</string>
+    <string name="pdf_export_save_first">Enregistrez les modifications du PDF avant l’exportation.</string>
+    <string name="pdf_ocr_remote_error">OCR sur serveur indisponible. Réessayez ou utilisez l’OCR local.</string>
+    <string name="remote_pdf_queued">En attente</string>
+    <string name="remote_pdf_running">Reconnaissance</string>
+    <string name="remote_pdf_expired">Résultat expiré</string>
+    <string name="remote_pdf_upload">Envoi en cours</string>
+    <string name="remote_pdf_cancel">Annuler la tâche</string>
+    <string name="remote_pdf_save">Enregistrer le PDF avec OCR</string>
+    <string name="pdf_upload_confirming">En attente de confirmation du serveur</string>
+    <string name="pdf_upload_timeout">Délai de transfert dépassé. Réessayez pour vérifier si le serveur a reçu le PDF.</string>
+    <string name="pdf_comfort_reading">Lecture confort (EPUB)</string>
+    <string name="pdf_crop_width_locked">Largeur de lecture fixée. Pincez à nouveau pour l’ajuster.</string>
+    <string name="pdf_restore_width">Rétablir la largeur de page</string>
+    <string name="ocr_layout_hint">Pour les textes chinois et anglais imprimés, nets, horizontaux et sur une colonne. Le texte vertical, manuscrit, en tableau ou sur plusieurs colonnes peut présenter des erreurs de lecture ou d’ordre.</string>
+    <string name="pdf_previous_export">Utiliser cet export précédent ?</string>
+    <string name="pdf_dark_scan">Sombre + scans en négatif</string>
+</resources>

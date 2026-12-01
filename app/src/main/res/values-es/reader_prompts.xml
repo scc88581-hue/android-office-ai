@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="word_reader_prompts">
+        <item>¿Qué conclusiones destacan y qué pasajes las respaldan?</item>
+        <item>Prepara una breve guía de lectura por secciones.</item>
+    </string-array>
+    <string-array name="sheet_reader_prompts">
+        <item>¿Qué columnas sirven para comparar los datos?</item>
+        <item>Busca el máximo y el mínimo de una misma medida e indica las celdas.</item>
+    </string-array>
+    <string-array name="slide_reader_prompts">
+        <item>Resume cada diapositiva en una frase.</item>
+        <item>¿Qué aparece solo en las notas del ponente? Indica las diapositivas.</item>
+    </string-array>
+    <string-array name="pdf_reader_prompts">
+        <item>Resume las conclusiones indicando las páginas.</item>
+        <item>Sugiere una maquetación más legible para este PDF.</item>
+    </string-array>
+    <string-array name="markdown_reader_prompts">
+        <item>Convierte los pasos de este Markdown en una lista de control.</item>
+        <item>Explica los ejemplos en el orden original.</item>
+    </string-array>
+    <string name="pdf_page_prompt">Explica la página %1$d en palabras sencillas.</string>
+    <string name="slide_page_prompt">¿Qué aporta la diapositiva %1$d? Incluye las notas si las hay.</string>
+    <string name="sheet_cell_prompt">Explica la celda %2$s de «%1$s» usando los encabezados cercanos.</string>
+    <string name="word_heading_prompt">¿Cuál es la idea principal de «%1$s»?</string>
+</resources>

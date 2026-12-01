@@ -1,0 +1,4 @@
+<resources>
+    <string name="ocr_first_download">Lần đầu sử dụng, ứng dụng sẽ tải các mô hình cần thiết. Sau đó bạn có thể dùng ngoại tuyến.</string>
+    <string name="ocr_downloading_model">Đang tải mô hình nhận dạng văn bản</string>
+</resources>

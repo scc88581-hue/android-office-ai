@@ -1,0 +1,7 @@
+<resources>
+    <string name="feedback_notice">Pesan Anda akan dikirim ke pengembang.</string>
+    <string name="feedback_sending">Mengirim…</string>
+    <string name="feedback_sent">Pesan diterima. Terima kasih.</string>
+    <string name="feedback_failed">Gagal mengirim. Draf tersimpan. Coba lagi.</string>
+    <string name="feedback_invalid">Masukkan pesan hingga 5.000 karakter.</string>
+</resources>

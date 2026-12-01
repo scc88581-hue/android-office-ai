@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for the PDF signature tool. Kept out of strings.xml so the tool can grow on its own. -->
+<resources>
+    <string name="tools_pdf_sign">PDF signature</string>
+    <!-- The Files page has a quarter of the width for this label, so it gets its own short wording. -->
+    <string name="shelf_tool_sign">Sign PDF</string>
+    <string name="tools_pick_hint_sign">Pick a PDF, then sign its pages by hand</string>
+    <string name="tools_sign_add">Add signature</string>
+    <string name="tools_sign_pad_title">Draw signature</string>
+    <string name="tools_sign_pad_hint">Write your signature in the white area with a finger or a pen</string>
+    <string name="tools_sign_done">Done</string>
+    <string name="tools_sign_undo">Undo</string>
+    <string name="tools_sign_hint">Drag a signature to move it, pinch to resize, long press to delete</string>
+    <string name="tools_sign_delete">Delete signature</string>
+    <string name="tools_sign_empty">No signature has been added yet</string>
+    <string name="tools_sign_locked">This PDF is locked. Run the PDF decrypt tool first</string>
+    <string name="tools_sign_unreadable">This PDF could not be opened</string>
+</resources>

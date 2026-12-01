@@ -1,0 +1,19 @@
+<resources>
+    <string name="pro_custom_api">Use your own API with an active weekly subscription or lifetime Pro. Your provider bills usage separately.</string>
+    <string name="pro_subscribe">Subscribe weekly</string>
+    <string name="pro_description">Read for free. Each advanced document tool includes one successful use per calendar month (UTC). Buy once to unlock all these tools.</string>
+    <string name="pro_limit">You have used this tool鈥檚 free monthly use.</string>
+    <string name="pro_busy">This tool already has a trial in progress.</string>
+    <string name="pro_network">Could not verify access. Check your connection and try again.</string>
+    <string name="pro_unavailable">Google Play purchase unavailable. Try again later.</string>
+    <string name="pro_pending">Payment pending in Google Play.</string>
+    <string name="pro_owned">PowerReadr Pro is unlocked.</string>
+    <string name="pro_restore">Restore purchase</string>
+    <string name="pro_user">User ID 路 %1$s</string>
+    <string name="pro_buy">Buy once 路 %1$s</string>
+    <string name="pro_buy_label">Buy once</string>
+    <string name="pro_device_unavailable">Unable to verify the device for a free trial.</string>
+    <string name="vip_models_description">Models provided by PowerReadr AI. Model selection is automatic.</string>
+    <string name="vip_models_disabled">Built-in AI is unavailable in this version.</string>
+    <string name="vip_models_error">Could not load models.</string>
+</resources>

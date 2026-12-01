@@ -1,0 +1,4 @@
+<resources>
+    <string name="word_legacy_save_format">旧版 Word（.doc）仅支持阅读。</string>
+    <string name="craft_view_only_source">当前文件仅支持阅读。</string>
+</resources>

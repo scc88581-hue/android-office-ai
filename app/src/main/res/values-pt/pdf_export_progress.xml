@@ -1,0 +1,13 @@
+<resources>
+    <string name="pdf_stage_prepare">Verificando as páginas do PDF</string>
+    <string name="pdf_stage_fetch">Baixando as páginas reconhecidas</string>
+    <string name="pdf_stage_assemble">Gerando as páginas do PDF</string>
+    <string name="pdf_stage_save">Gravando o PDF</string>
+    <string name="pdf_stage_extract">Extraindo o texto</string>
+    <string name="pdf_stage_reflow">Organizando o texto e as ilustrações</string>
+    <string name="pdf_stage_package">Gravando o EPUB</string>
+    <string name="pdf_stage_import">Adicionando à biblioteca</string>
+    <string name="ocr_copy_in_bin">O PDF salvo pode ser restaurado em Configurações → Lixeira → Arquivos.</string>
+    <string name="ocr_copy_missing">O PDF salvo não está mais disponível neste dispositivo.</string>
+    <string name="ocr_recreate_copy">Gerar o PDF novamente</string>
+</resources>

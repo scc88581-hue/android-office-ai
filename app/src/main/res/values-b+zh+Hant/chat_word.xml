@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_word_analyzing">正在分析文件任務</string>
+    <string name="chat_word_working">正在處理 Word · 第 %1$d 步</string>
+</resources>

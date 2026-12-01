@@ -1,0 +1,7 @@
+<resources>
+    <string name="feedback_notice">Your message will be sent to the developer.</string>
+    <string name="feedback_sending">Sending…</string>
+    <string name="feedback_sent">Message received. Thank you.</string>
+    <string name="feedback_failed">Could not send. Your draft is saved. Try again.</string>
+    <string name="feedback_invalid">Enter up to 5,000 characters of message text.</string>
+</resources>

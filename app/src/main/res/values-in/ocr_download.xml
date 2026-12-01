@@ -1,0 +1,4 @@
+<resources>
+    <string name="ocr_first_download">Model yang diperlukan akan diunduh saat pertama kali digunakan. Setelah itu, model dapat digunakan secara offline.</string>
+    <string name="ocr_downloading_model">Mengunduh model pengenalan teks</string>
+</resources>

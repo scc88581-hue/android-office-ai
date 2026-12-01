@@ -1,0 +1,17 @@
+libmobi / mobitool
+Copyright (c) 2014-2026 Bartek Fabiszewski and contributors.
+LGPL-3.0-or-later; bundled miniz portions retain their upstream notices.
+Source: https://github.com/bfabiszewski/libmobi
+Pinned commit: 906274205c11944b628da1c553b255acb1af7c55
+
+Corresponding source is in native/mobi/upstream, including AUTHORS and COPYING.
+Local changes in tools/mobitool.c: reject encrypted input; Android process resource limits.
+The Android wrapper CMakeLists.txt disables encryption and sets Android library names
+and 16 KB page alignment. No DRM keys or decryption support are compiled.
+Rebuild shared libmobi.so and libmobi_worker.so with:
+  ANDROID_NDK_HOME=/path/to/android-ndk-r27c bash native/mobi/build.sh arm64-v8a
+  ANDROID_NDK_HOME=/path/to/android-ndk-r27c bash native/mobi/build.sh x86_64
+Requires CMake and Ninja under Linux/WSL. Rebuild the APK using Gradle and sign
+with your own key to install a version containing modified native libraries.
+The application dynamically links the separate worker to libmobi.so; no signing
+or integrity check restricts replacing these libraries in a rebuilt APK.

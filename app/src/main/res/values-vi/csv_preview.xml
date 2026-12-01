@@ -1,0 +1,4 @@
+<resources>
+    <string name="csv_preview_opened">Đã mở dưới dạng XLSX. Tệp gốc được giữ nguyên.</string>
+    <string name="csv_preview_limit">Giới hạn mỗi tệp CSV là 8 MB và 200.000 ô.</string>
+</resources>

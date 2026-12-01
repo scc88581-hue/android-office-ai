@@ -1,0 +1,5 @@
+<resources>
+    <string name="subscription_verifying">Payment received. Activating AI…</string>
+    <string name="subscription_retry_status">Payment received. Your access could not be verified.</string>
+    <string name="subscription_retry">Retry verification</string>
+</resources>

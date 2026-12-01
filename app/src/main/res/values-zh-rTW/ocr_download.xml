@@ -1,0 +1,4 @@
+<resources>
+    <string name="ocr_first_download">首次辨識會視需要下載模型，建議使用 Wi-Fi。下載後可離線使用。</string>
+    <string name="ocr_downloading_model">正在下載辨識模型</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="subscription_verifying">Pembayaran diterima. Mengaktifkan AI…</string>
+    <string name="subscription_retry_status">Pembayaran diterima. Akses belum dapat diverifikasi.</string>
+    <string name="subscription_retry">Coba verifikasi lagi</string>
+</resources>

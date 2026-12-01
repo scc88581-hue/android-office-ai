@@ -1,0 +1,17 @@
+<resources>
+    <string name="pdf_stage_prepare">檢查 PDF 頁面</string>
+    <string name="pdf_stage_fetch">下載整份辨識結果</string>
+    <string name="pdf_stage_assemble">產生 PDF 頁面</string>
+    <string name="pdf_stage_save">寫入 PDF 檔案</string>
+    <string name="pdf_stage_extract">擷取正文</string>
+    <string name="pdf_stage_reflow">編排正文和插圖</string>
+    <string name="pdf_stage_package">寫入 EPUB 檔案</string>
+    <string name="pdf_stage_import">加入書架</string>
+    <string name="ocr_copy_in_bin">已儲存的 PDF 在「設定 → 資源回收筒 → 檔案」中，可在該處還原。</string>
+    <string name="ocr_copy_missing">此裝置上的 PDF 結果檔已移除。</string>
+    <string name="ocr_recreate_copy">重新產生 PDF</string>
+    <string name="pdf_upload_busy">伺服器暫時無法接收 PDF（HTTP 429）。請稍後重試或選擇本機 OCR。</string>
+    <string name="pdf_results_busy">伺服器限制讀取頻率（HTTP 429）。請稍後重試或選擇本機 OCR。</string>
+    <string name="pdf_import_result">讀取辨識結果包</string>
+    <string name="pdf_result_unavailable">伺服器結果暫時無法使用。請選擇本機 OCR 或稍後重試。</string>
+</resources>

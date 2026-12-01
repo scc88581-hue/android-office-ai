@@ -1,0 +1,19 @@
+Verification: 2026-11-04
+Release APK: epub_app-craft-readers-arm64.apk
+SHA256: D6F079B39E6D7A802471B50A2805534C83DE5B8221C33798CF91833239EB327B
+Size: 143749913 bytes
+
+Android API 35 emulator, WebView 124, arm64 APK through native bridge:
+- DOCX / PPTX / PDF / XLSX A-B-A: same engine UUID within each format, documents=1.
+- Cold reader ready: DOCX 1531ms, PPTX 1284ms, PDF 712ms, XLSX 1134ms.
+- Warm reader ready: DOCX 91-114ms, PPTX 81-87ms, PDF 62-96ms, XLSX 80-87ms.
+- These are small synthetic fixtures and readiness logs, not a promise for complex files.
+- Word/PDF Ctrl+A plus Copy: native navigator.clipboard.writeText resolved successfully;
+  copied text matched fixture content including Chinese in Word.
+- PPT next-slide button: slide 2/3, correct content, screenshot inspected.
+- Release installed over prior APK; actual shelf imported DOCX/PPTX/PDF and all four
+  file formats opened through OfficeReaderGate in the signed minified build.
+- Release APK v2 signature verifies; four WASM engines packaged; LibreOffice native
+  library absent. Existing PDFium utilities preserved.
+
+Evidence and logs: native/craft/build/ (ignored generated files).

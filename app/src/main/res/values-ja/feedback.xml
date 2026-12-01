@@ -1,0 +1,7 @@
+<resources>
+    <string name="feedback_notice">送信すると、メッセージが開発者に届きます。</string>
+    <string name="feedback_sending">送信中…</string>
+    <string name="feedback_sent">受け付けました。ありがとうございます。</string>
+    <string name="feedback_failed">送信できませんでした。下書きは保存されています。もう一度お試しください。</string>
+    <string name="feedback_invalid">本文を5000文字以内で入力してください。</string>
+</resources>

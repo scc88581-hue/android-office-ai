@@ -1,0 +1,27 @@
+<resources>
+    <string name="pdf_margin_view_only">Hanya tampilan baca, file tidak diubah</string>
+    <string name="pdf_export_scan_question">Apakah PDF ini hasil pemindaian?</string>
+    <string name="pdf_export_scan_note">Halaman hasil pindai memerlukan OCR. Salinan PDF yang dapat dicari akan disimpan sebelum EPUB dibuat.</string>
+    <string name="pdf_export_ocr_source">Pilih metode OCR</string>
+    <string name="pdf_export_upload_note">PDF lengkap diunggah sekali melalui HTTPS. Lihat hasil per halaman atau batalkan melalui daftar tugas.</string>
+    <string name="pdf_export_text">PDF teks: ekspor EPUB</string>
+    <string name="pdf_export_scan">PDF pindai: jalankan OCR dahulu</string>
+    <string name="pdf_export_local">OCR di perangkat</string>
+    <string name="pdf_export_remote">Unggah untuk OCR server</string>
+    <string name="pdf_export_save_first">Simpan perubahan PDF sebelum mengekspor.</string>
+    <string name="pdf_ocr_remote_error">OCR server tidak tersedia. Coba lagi atau gunakan OCR di perangkat.</string>
+    <string name="remote_pdf_queued">Dalam antrean</string>
+    <string name="remote_pdf_running">Mengenali teks</string>
+    <string name="remote_pdf_expired">Hasil kedaluwarsa</string>
+    <string name="remote_pdf_upload">Mengunggah</string>
+    <string name="remote_pdf_cancel">Batalkan tugas</string>
+    <string name="remote_pdf_save">Simpan PDF OCR</string>
+    <string name="pdf_upload_confirming">Menunggu konfirmasi server</string>
+    <string name="pdf_upload_timeout">Waktu unggah habis. Coba lagi untuk memeriksa apakah server sudah menerima PDF.</string>
+    <string name="pdf_comfort_reading">Baca nyaman (EPUB)</string>
+    <string name="pdf_crop_width_locked">Lebar baca terkunci. Cubit lagi untuk menyesuaikan.</string>
+    <string name="pdf_restore_width">Pulihkan lebar halaman</string>
+    <string name="ocr_layout_hint">Cocok untuk teks cetak bahasa Mandarin dan Inggris yang jelas, mendatar, dan satu kolom. Teks vertikal, tulisan tangan, tabel, dan beberapa kolom dapat salah dikenali atau dibaca tidak berurutan.</string>
+    <string name="pdf_previous_export">Gunakan hasil ekspor sebelumnya?</string>
+    <string name="pdf_dark_scan">Gelap + balik warna pindaian</string>
+</resources>

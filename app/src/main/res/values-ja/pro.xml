@@ -1,0 +1,17 @@
+<resources>
+    <string name="pro_description">閲覧は無料です。各文書ツールは毎月（UTC）1回無料で利用できます。買い切りですべて解除できます。</string>
+    <string name="pro_limit">今月の無料枠を使用済みです。</string>
+    <string name="pro_busy">このツールは処理中です。</string>
+    <string name="pro_network">接続を確認して再試行してください。</string>
+    <string name="pro_unavailable">Google Play で購入できません。後でもう一度お試しください。</string>
+    <string name="pro_pending">お支払いを確認中です。</string>
+    <string name="pro_owned">PowerReadr Pro は有効です。</string>
+    <string name="pro_restore">購入を復元</string>
+    <string name="pro_user">ユーザー ID · %1$s</string>
+    <string name="pro_buy">買い切り · %1$s</string>
+    <string name="pro_buy_label">買い切り</string>
+    <string name="pro_device_unavailable">この端末の無料利用資格を確認できません。</string>
+    <string name="vip_models_description">PowerReadr AI が提供するモデルです。モデルは自動で選択されます。</string>
+    <string name="vip_models_disabled">このバージョンでは内蔵 AI を利用できません。</string>
+    <string name="vip_models_error">モデルを読み込めませんでした。</string>
+</resources>

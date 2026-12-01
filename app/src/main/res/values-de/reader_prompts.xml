@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="word_reader_prompts">
+        <item>Welche Aussagen sind zentral und welche Textstellen belegen sie?</item>
+        <item>Erstelle einen kurzen Leseleitfaden nach Abschnitten.</item>
+    </string-array>
+    <string-array name="sheet_reader_prompts">
+        <item>Welche Spalten eignen sich für einen Vergleich?</item>
+        <item>Finde Höchst- und Tiefstwert einer vergleichbaren Kennzahl mit Zelladressen.</item>
+    </string-array>
+    <string-array name="slide_reader_prompts">
+        <item>Fasse jede Folie in einem Satz zusammen.</item>
+        <item>Was steht nur in den Vortragsnotizen? Nenne die Foliennummern.</item>
+    </string-array>
+    <string-array name="pdf_reader_prompts">
+        <item>Fasse die wichtigsten Ergebnisse mit Seitenangaben zusammen.</item>
+        <item>Schlage ein besser lesbares Layout für dieses PDF vor.</item>
+    </string-array>
+    <string-array name="markdown_reader_prompts">
+        <item>Erstelle aus den Schritten dieser Markdown-Datei eine Checkliste.</item>
+        <item>Erkläre die Beispiele in ihrer ursprünglichen Reihenfolge.</item>
+    </string-array>
+    <string name="pdf_page_prompt">Erkläre Seite %1$d in einfachen Worten.</string>
+    <string name="slide_page_prompt">Was vermittelt Folie %1$d? Beziehe vorhandene Notizen ein.</string>
+    <string name="sheet_cell_prompt">Erkläre Zelle %2$s in „%1$s“ anhand der Beschriftungen.</string>
+    <string name="word_heading_prompt">Was ist die Kernaussage von „%1$s“?</string>
+</resources>

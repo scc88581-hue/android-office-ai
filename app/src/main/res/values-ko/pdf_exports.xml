@@ -1,0 +1,27 @@
+<resources>
+    <string name="pdf_margin_view_only">읽기 화면만 조정하며 파일은 수정하지 않습니다</string>
+    <string name="pdf_export_scan_question">스캔한 PDF인가요?</string>
+    <string name="pdf_export_scan_note">스캔한 페이지는 문자 인식이 필요합니다. 검색 가능한 PDF 사본을 저장한 뒤 EPUB으로 변환합니다.</string>
+    <string name="pdf_export_ocr_source">OCR 방식 선택</string>
+    <string name="pdf_export_upload_note">서버 OCR은 HTTPS로 PDF 전체를 한 번 업로드합니다. 작업 목록에서 페이지별 결과를 확인하거나 취소할 수 있습니다.</string>
+    <string name="pdf_export_text">텍스트 PDF: EPUB 내보내기</string>
+    <string name="pdf_export_scan">스캔 PDF: 먼저 OCR 실행</string>
+    <string name="pdf_export_local">기기에서 OCR</string>
+    <string name="pdf_export_remote">업로드하여 서버에서 OCR</string>
+    <string name="pdf_export_save_first">내보내기 전에 PDF 변경 사항을 저장하세요.</string>
+    <string name="pdf_ocr_remote_error">서버 OCR을 사용할 수 없습니다. 다시 시도하거나 기기 OCR을 선택하세요.</string>
+    <string name="remote_pdf_queued">대기 중</string>
+    <string name="remote_pdf_running">인식 중</string>
+    <string name="remote_pdf_expired">결과 만료</string>
+    <string name="remote_pdf_upload">업로드 중</string>
+    <string name="remote_pdf_cancel">작업 취소</string>
+    <string name="remote_pdf_save">OCR PDF 저장</string>
+    <string name="pdf_upload_confirming">서버 확인 대기 중</string>
+    <string name="pdf_upload_timeout">업로드 시간이 초과되었습니다. 다시 시도하면 서버가 PDF를 받았는지 먼저 확인합니다.</string>
+    <string name="pdf_comfort_reading">편하게 읽기 (EPUB)</string>
+    <string name="pdf_crop_width_locked">읽기 너비를 고정했어요. 두 손가락으로 다시 조절할 수 있어요.</string>
+    <string name="pdf_restore_width">페이지 너비 복원</string>
+    <string name="ocr_layout_hint">가로쓰기 한 단으로 인쇄된 선명한 중국어와 영어에 적합합니다. 세로쓰기, 손글씨, 표, 다단 문서에서는 글자나 읽기 순서가 틀릴 수 있습니다.</string>
+    <string name="pdf_previous_export">이전 내보내기 파일을 사용할까요?</string>
+    <string name="pdf_dark_scan">어둡게 + 스캔 색상 반전</string>
+</resources>

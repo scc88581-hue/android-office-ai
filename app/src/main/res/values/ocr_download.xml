@@ -1,0 +1,5 @@
+<resources>
+    <string name="ocr_first_download">First use downloads the required models. Once saved, they can be used offline.</string>
+    <string name="ocr_downloading_model">Downloading an OCR model</string>
+    <string name="ocr_model_bytes" translatable="false">%1$.1f / %2$.1f MB</string>
+</resources>

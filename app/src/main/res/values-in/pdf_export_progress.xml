@@ -1,0 +1,13 @@
+<resources>
+    <string name="pdf_stage_prepare">Memeriksa halaman PDF</string>
+    <string name="pdf_stage_fetch">Mengunduh hasil pengenalan halaman</string>
+    <string name="pdf_stage_assemble">Membuat halaman PDF</string>
+    <string name="pdf_stage_save">Menulis PDF</string>
+    <string name="pdf_stage_extract">Mengekstrak teks</string>
+    <string name="pdf_stage_reflow">Menata teks dan ilustrasi</string>
+    <string name="pdf_stage_package">Menulis EPUB</string>
+    <string name="pdf_stage_import">Menambahkan ke pustaka</string>
+    <string name="ocr_copy_in_bin">PDF tersimpan ada di Pengaturan → Sampah → File dan dapat dipulihkan di sana.</string>
+    <string name="ocr_copy_missing">PDF tersimpan sudah tidak tersedia di perangkat ini.</string>
+    <string name="ocr_recreate_copy">Buat ulang PDF</string>
+</resources>

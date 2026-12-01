@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="word_reader_prompts">
+        <item>Which claims matter most, and where is the supporting text?</item>
+        <item>Turn the main sections into a short reading guide.</item>
+    </string-array>
+    <string-array name="sheet_reader_prompts">
+        <item>Which fields are useful for comparing the data?</item>
+        <item>Find the largest and smallest values for a comparable measure and name the cells.</item>
+    </string-array>
+    <string-array name="slide_reader_prompts">
+        <item>Give me a one-line takeaway for each slide.</item>
+        <item>Which points appear only in the speaker notes? Include slide numbers.</item>
+    </string-array>
+    <string-array name="pdf_reader_prompts">
+        <item>Summarize the key findings with page references.</item>
+        <item>Suggest a more readable layout for this PDF.</item>
+    </string-array>
+    <string-array name="markdown_reader_prompts">
+        <item>Turn the steps in this Markdown file into a checklist.</item>
+        <item>Explain the examples in the order they appear.</item>
+    </string-array>
+    <string name="pdf_page_prompt">What does page %1$d say in plain language?</string>
+    <string name="slide_page_prompt">What does slide %1$d add to the presentation? Include its notes if present.</string>
+    <string name="sheet_cell_prompt">Explain cell %2$s in “%1$s” using nearby labels.</string>
+    <string name="word_heading_prompt">What is the main point of “%1$s”?</string>
+</resources>

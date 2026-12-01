@@ -1,0 +1,5 @@
+<resources>
+    <string name="subscription_verifying">Paiement reçu. Activation de l’IA…</string>
+    <string name="subscription_retry_status">Paiement reçu. La vérification de votre accès a échoué.</string>
+    <string name="subscription_retry">Réessayer la vérification</string>
+</resources>

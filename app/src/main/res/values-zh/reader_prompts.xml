@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="word_reader_prompts">
+        <item>哪些结论最重要？把支持它们的原文列出来。</item>
+        <item>按章节整理一份简短的阅读提纲。</item>
+    </string-array>
+    <string-array name="sheet_reader_prompts">
+        <item>这些工作表里，哪些字段适合放在一起比较？</item>
+        <item>挑一个口径一致的指标，找出最高和最低值，标明单元格。</item>
+    </string-array>
+    <string-array name="slide_reader_prompts">
+        <item>每页用一句话概括，帮我串起整场演示。</item>
+        <item>哪些信息只写在演讲者备注里？标出页码。</item>
+    </string-array>
+    <string-array name="pdf_reader_prompts">
+        <item>整理这份 PDF 的主要结论，标明出处页码。</item>
+        <item>这份 PDF 怎么排版会更容易读？</item>
+    </string-array>
+    <string-array name="markdown_reader_prompts">
+        <item>把这份 Markdown 里的操作步骤整理成清单。</item>
+        <item>按原文顺序讲解文中的示例。</item>
+    </string-array>
+    <string name="pdf_page_prompt">用通俗的话讲讲第 %1$d 页。</string>
+    <string name="slide_page_prompt">第 %1$d 张幻灯片想说明什么？有演讲者备注的话一起讲讲。</string>
+    <string name="sheet_cell_prompt">结合附近的表头，解释「%1$s」里的 %2$s 单元格。</string>
+    <string name="word_heading_prompt">「%1$s」这一节主要讲了什么？</string>
+</resources>

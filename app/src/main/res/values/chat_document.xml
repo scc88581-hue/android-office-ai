@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_doc_source">Source text</string>
+    <string name="chat_doc_snapshot_note">Snapshot of the file used for this answer. Highlighted text is the cited passage.</string>
+    <string name="chat_doc_page">Page %1$d</string>
+    <string name="chat_doc_table">Table %1$d · Row %2$d</string>
+    <string name="chat_doc_paragraph">Text block %1$d</string>
+    <string name="chat_doc_line">Line %1$d</string>
+    <string name="chat_doc_range">Characters %1$d–%2$d</string>
+    <string name="chat_doc_previous">Previous</string>
+    <string name="chat_doc_close">Close</string>
+    <string name="chat_doc_next">Next</string>
+    <string name="chat_doc_source_unavailable">Source snapshot is unavailable.</string>
+    <string name="chat_doc_analyzing">Analyzing document question</string>
+    <string name="chat_doc_answering">Generating answer</string>
+    <string name="chat_doc_searching">Searching document · %1$s/6</string>
+    <string name="chat_doc_summarizing">Summarizing document · %1$s</string>
+</resources>

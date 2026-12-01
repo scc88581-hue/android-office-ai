@@ -1,0 +1,5 @@
+<resources>
+    <string name="subscription_verifying">결제가 완료되었습니다. AI 활성화 중…</string>
+    <string name="subscription_retry_status">결제가 완료되었지만 이용 권한을 확인하지 못했습니다.</string>
+    <string name="subscription_retry">다시 확인</string>
+</resources>

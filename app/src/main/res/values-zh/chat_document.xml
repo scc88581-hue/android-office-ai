@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_doc_source">引用原文</string>
+    <string name="chat_doc_snapshot_note">此处展示回答时使用的文件快照，高亮部分为引用原文。</string>
+    <string name="chat_doc_page">第 %1$d 页</string>
+    <string name="chat_doc_table">表格 %1$d · 第 %2$d 行</string>
+    <string name="chat_doc_paragraph">文本段 %1$d</string>
+    <string name="chat_doc_line">第 %1$d 行</string>
+    <string name="chat_doc_range">字符 %1$d–%2$d</string>
+    <string name="chat_doc_previous">上一段</string>
+    <string name="chat_doc_close">关闭</string>
+    <string name="chat_doc_next">下一段</string>
+    <string name="chat_doc_source_unavailable">原文快照不可用。</string>
+    <string name="chat_doc_analyzing">正在分析文档问题</string>
+    <string name="chat_doc_answering">正在生成回答</string>
+    <string name="chat_doc_searching">正在检索文档 · %1$s/6</string>
+    <string name="chat_doc_summarizing">正在总结文档 · %1$s</string>
+</resources>

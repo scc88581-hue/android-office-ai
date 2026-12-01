@@ -1,0 +1,7 @@
+<resources>
+    <string name="feedback_notice">ข้อความของคุณจะถูกส่งถึงนักพัฒนา</string>
+    <string name="feedback_sending">กำลังส่ง…</string>
+    <string name="feedback_sent">ได้รับข้อความแล้ว ขอบคุณ</string>
+    <string name="feedback_failed">ส่งไม่สำเร็จ บันทึกฉบับร่างแล้ว โปรดลองอีกครั้ง</string>
+    <string name="feedback_invalid">กรุณาใส่ข้อความไม่เกิน 5,000 ตัวอักษร</string>
+</resources>

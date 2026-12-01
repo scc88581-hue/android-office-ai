@@ -1,0 +1,13 @@
+<resources>
+    <string name="pdf_stage_prepare">PDF ページを確認中</string>
+    <string name="pdf_stage_fetch">認識結果をダウンロード中</string>
+    <string name="pdf_stage_assemble">PDF ページを作成中</string>
+    <string name="pdf_stage_save">PDF を書き込み中</string>
+    <string name="pdf_stage_extract">本文を抽出中</string>
+    <string name="pdf_stage_reflow">本文と挿絵を配置中</string>
+    <string name="pdf_stage_package">EPUB を書き込み中</string>
+    <string name="pdf_stage_import">本棚に追加中</string>
+    <string name="ocr_copy_in_bin">保存した PDF は「設定 → ごみ箱 → ファイル」から復元できます。</string>
+    <string name="ocr_copy_missing">保存した PDF はこの端末にありません。</string>
+    <string name="ocr_recreate_copy">PDF を再作成</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="pdf_stage_prepare">Comprobando páginas del PDF</string>
+    <string name="pdf_stage_fetch">Descargando páginas reconocidas</string>
+    <string name="pdf_stage_assemble">Generando páginas del PDF</string>
+    <string name="pdf_stage_save">Escribiendo el PDF</string>
+    <string name="pdf_stage_extract">Extrayendo texto</string>
+    <string name="pdf_stage_reflow">Organizando texto e ilustraciones</string>
+    <string name="pdf_stage_package">Escribiendo el EPUB</string>
+    <string name="pdf_stage_import">Añadiendo a la biblioteca</string>
+    <string name="ocr_copy_in_bin">El PDF guardado está en Ajustes → Papelera → Archivos. Puedes restaurarlo allí.</string>
+    <string name="ocr_copy_missing">El PDF guardado ya no está disponible en este dispositivo.</string>
+    <string name="ocr_recreate_copy">Volver a generar el PDF</string>
+</resources>

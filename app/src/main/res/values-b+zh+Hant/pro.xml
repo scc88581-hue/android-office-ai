@@ -1,0 +1,17 @@
+<resources>
+    <string name="pro_description">基本閱讀免費。每個進階文件工具每個自然月（UTC）可免費成功使用一次。一次買斷即可解鎖這些工具。</string>
+    <string name="pro_limit">本工具本月的免費次數已用完。</string>
+    <string name="pro_busy">本工具已有試用工作正在進行。</string>
+    <string name="pro_network">暫時無法驗證權益，請連線後再試。</string>
+    <string name="pro_unavailable">Google Play 暫時無法購買，請稍後再試。</string>
+    <string name="pro_pending">正在等待 Google Play 確認付款。</string>
+    <string name="pro_owned">已解鎖 PowerReadr Pro。</string>
+    <string name="pro_restore">恢復購買</string>
+    <string name="pro_user">使用者 ID · %1$s</string>
+    <string name="pro_buy">一次買斷 · %1$s</string>
+    <string name="pro_buy_label">一次買斷</string>
+    <string name="pro_device_unavailable">無法驗證此裝置的試用資格。</string>
+    <string name="vip_models_description">以下模型由 PowerReadr AI 提供，使用時自動分配。</string>
+    <string name="vip_models_disabled">此版本未啟用內建 AI。</string>
+    <string name="vip_models_error">無法載入模型清單。</string>
+</resources>

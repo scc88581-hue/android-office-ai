@@ -1,0 +1,7 @@
+{
+  "baseUrl": "https://example.invalid/models",
+  "token": "",
+  "feedbackPath": "feedback",
+  "featurePath": "feature",
+  "submissionToken": ""
+}

@@ -1,0 +1,13 @@
+<resources>
+    <string name="pdf_stage_prepare">กำลังตรวจสอบหน้า PDF</string>
+    <string name="pdf_stage_fetch">กำลังดาวน์โหลดผลการรู้จำแต่ละหน้า</string>
+    <string name="pdf_stage_assemble">กำลังสร้างหน้า PDF</string>
+    <string name="pdf_stage_save">กำลังเขียนไฟล์ PDF</string>
+    <string name="pdf_stage_extract">กำลังแยกข้อความ</string>
+    <string name="pdf_stage_reflow">กำลังจัดวางข้อความและภาพประกอบ</string>
+    <string name="pdf_stage_package">กำลังเขียนไฟล์ EPUB</string>
+    <string name="pdf_stage_import">กำลังเพิ่มลงชั้นหนังสือ</string>
+    <string name="ocr_copy_in_bin">กู้คืน PDF ที่บันทึกไว้ได้จาก การตั้งค่า → ถังขยะ → ไฟล์</string>
+    <string name="ocr_copy_missing">ไม่พบ PDF ที่บันทึกไว้ในอุปกรณ์นี้</string>
+    <string name="ocr_recreate_copy">สร้าง PDF อีกครั้ง</string>
+</resources>
