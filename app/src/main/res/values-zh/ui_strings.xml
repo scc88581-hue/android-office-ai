@@ -317,6 +317,8 @@
     <string name="shelf_clear_category">%1$s · 清除筛选</string>
     <string name="shelf_no_recent_type">最近 24 小时没有新增的 %1$s 文件</string>
     <string name="shelf_shortcut_count">首页快捷入口 · %1$d/4</string>
+    <string name="shelf_open_store">在 Google Play 打开</string>
+    <string name="shelf_changelog">更新日志</string>
     <string name="file_last_opened">上次打开 %1$s</string>
     <string name="file_added_date">添加于 %1$s</string>
     <string name="file_ai_actions">AI 总结 / 处理</string>

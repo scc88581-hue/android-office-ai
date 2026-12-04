@@ -10,6 +10,8 @@ use super::*;
 
 pub struct Renderer {
     resources: Resources,
+    /// Present only while rendering a PDF raster that requests a chart text layer.
+    pub(crate) chart_labels: Option<Vec<PlacedText>>,
     /// Outlines morphing in the frame being drawn by `blend`.
     paths: Vec<PathMorph>,
     /// The background of the slide (layout, master) being drawn, its placeholder colour and the
@@ -43,6 +45,7 @@ impl Default for Renderer {
     fn default() -> Self {
         Renderer {
             resources: Resources::new(),
+            chart_labels: None,
             paths: Vec::new(),
             bg: None,
             drawn: None,
@@ -509,7 +512,9 @@ impl Renderer {
             }
             ShapeKind::Chart(c) => {
                 self.track(m, Rect::new(0.0, 0.0, x.w, x.h));
-                chart::draw(ctx, rctx, c, m, x.w, x.h)
+                let labels = if self.in_shadow_pass { None } else { self.chart_labels.as_mut() };
+                let mut canvas = chart::ChartCanvas::new(ctx, labels, self.view);
+                chart::draw(&mut canvas, rctx, c, m, x.w, x.h)
             }
             ShapeKind::Ink { strokes } => {
                 for sk in strokes {

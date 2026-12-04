@@ -119,8 +119,8 @@ fn resolve_inner(wb: &Workbook, text: &str, default_sheet: usize, depth: u32) ->
 const FIELD_NAME_ERR: &str =
     "The PivotTable field name is not valid. To create a PivotTable, you must use data that is organized as a list with labeled columns.";
 
-/// Reads the source list.
-pub fn read_source(wb: &Workbook, text: &str, default_sheet: usize) -> Result<Source, String> {
+/// Resolves the source and its unique field names without loading the data rows.
+pub fn source_columns(wb: &Workbook, text: &str, default_sheet: usize) -> Result<(usize, RangeRef, Vec<String>), String> {
     let (si, r) = resolve_source(wb, text, default_sheet)?;
     let sh = wb.sheet(si).ok_or("The reference isn't valid.")?;
     if r.count() > MAX_SOURCE_CELLS {
@@ -131,7 +131,6 @@ pub fn read_source(wb: &Workbook, text: &str, default_sheet: usize) -> Result<So
     // that thousands of equal headers don't take cubic time.
     let mut taken: HashSet<String> = HashSet::new();
     let mut next_suffix: HashMap<String, usize> = HashMap::new();
-    let mut formats = Vec::new();
     for c in r.start.col..=r.end.col {
         let h = crate::display::cell_text(wb, sh, CellRef::new(r.start.row, c)).trim().to_string();
         if h.is_empty() {
@@ -147,6 +146,16 @@ pub fn read_source(wb: &Workbook, text: &str, default_sheet: usize) -> Result<So
         next_suffix.insert(key, k);
         taken.insert(n.to_ascii_lowercase());
         headers.push(n);
+    }
+    Ok((si, r, headers))
+}
+
+/// Reads the source list.
+pub fn read_source(wb: &Workbook, text: &str, default_sheet: usize) -> Result<Source, String> {
+    let (si, r, headers) = source_columns(wb, text, default_sheet)?;
+    let sh = wb.sheet(si).ok_or("The reference isn't valid.")?;
+    let mut formats = Vec::with_capacity(headers.len());
+    for c in r.start.col..=r.end.col {
         let fmt = if r.end.row > r.start.row {
             wb.styles.get(sh.style_id(CellRef::new(r.start.row + 1, c))).num_fmt.as_str().to_string()
         } else {

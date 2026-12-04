@@ -656,7 +656,7 @@ pub(super) fn responsive_row<R>(ui: &mut egui::Ui, min_width: f32, add: impl FnO
 /// adds the leading space that centres a row `row_width` wide. Desktop dialogs keep their actions
 /// at the trailing edge.
 pub(super) fn centred(ui: &mut egui::Ui, row_width: f32) -> bool {
-    let phone = crate::mobile::enabled(ui.ctx()) || ui.ctx().content_rect().height() <= 500.0;
+    let phone = crate::mobile::enabled(ui.ctx()) || crate::mobile::layout_height(ui.ctx()) <= 500.0;
     if phone {
         ui.add_space(((ui.available_width() - row_width) * 0.5).max(0.0));
     }

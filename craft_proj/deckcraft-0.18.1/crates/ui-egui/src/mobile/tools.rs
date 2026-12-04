@@ -287,6 +287,7 @@ pub(crate) const GROUPS: &[(&str, &[Action])] = &[
     (
         "Picture Format",
         &[
+            ("app.insertPictureDialog", Icon::Picture, "Picture"),
             ("picture.crop", Icon::Crop, "Crop"),
             ("picture.adjust", Icon::Corrections, "Corrections"),
             ("app.changePictureDialog", Icon::ChangePicture, "Replace picture"),
@@ -425,8 +426,10 @@ fn tile(ui: &mut Ui, icon: Icon, label: &str, width: f32, dock: bool, selected: 
         };
         ui.painter().rect_filled(r, 9.0, fill);
         if dock {
-            let bounds = Rect::from_center_size(r.center(), vec2(23.0, 23.0));
+            let bounds = Rect::from_center_size(pos2(r.center().x, r.top() + 12.0), vec2(20.0, 20.0));
             icons::paint(ui.painter(), bounds, icon, ink, !enabled);
+            let font = egui::FontId::proportional(11.);
+            ui.painter().text(pos2(r.center().x, r.bottom() - 3.), egui::Align2::CENTER_BOTTOM, label, font, ink);
             return response.on_hover_text(label).clicked();
         }
         // Compact horizontal tile: small icon on the left, label to its right. One 44dp row
@@ -610,6 +613,50 @@ fn search_tools(app: &mut SlideApp, ui: &mut Ui) {
     });
 }
 
+fn export_format(id: &str) -> Option<&str> {
+    id.strip_prefix("export.").filter(|fmt| matches!(*fmt, "pdf" | "png" | "pngAll" | "jpeg" | "pptx" | "outline" | "gif" | "rtf"))
+}
+
+#[cfg(test)]
+#[test]
+fn phone_search_exports_a_real_pdf_without_saving_over_the_presentation() {
+    use egui_kittest::{Harness, kittest::Queryable};
+    use std::sync::{Arc, Mutex};
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let sink = sent.clone();
+    let services = crate::Services {
+        download: Some(Box::new(move |name, bytes| {
+            sink.lock().unwrap().push((name.to_string(), bytes.to_vec()));
+        })),
+        ..Default::default()
+    };
+    let app = SlideApp::new(deckcraft_engine::Session::with_new(), services);
+    let mut h = Harness::builder().with_size(vec2(390., 800.)).build_ui_state(|ui, app: &mut SlideApp| {
+        search_tools(app, ui);
+    }, app);
+    h.run_steps(3);
+    h.get_by_role(egui::accesskit::Role::TextInput).click();
+    h.run_steps(2);
+    h.get_by_role(egui::accesskit::Role::TextInput).type_text("pdf");
+    h.run_steps(3);
+    h.get_by_label("PDF document (.pdf)").click();
+    h.run_steps(3);
+    let output = sent.lock().unwrap();
+    assert_eq!(output.len(), 1);
+    assert!(output[0].0.ends_with(".pdf"));
+    assert!(output[0].1.starts_with(b"%PDF-") && output[0].1.windows(5).any(|w| w == b"%%EOF"));
+    assert!(!h.state().session.active().unwrap().is_dirty());
+}
+
+fn mobile_dialog(id: &str) -> Option<&str> {
+    if id == "media.trim" { return Some("trim"); }
+    id.strip_prefix("mobile.").filter(|name| matches!(*name, "smartart" | "equation" | "symbol" | "accessibility"))
+}
+
+pub(super) fn phone_action(id: &str) -> bool {
+    export_format(id).is_some() || mobile_dialog(id).is_some()
+}
+
 fn enabled(app:&SlideApp,id:&str)->bool {
     match id {
         "format.painter" if app.session.painter.is_some() => true,
@@ -618,7 +665,7 @@ fn enabled(app:&SlideApp,id:&str)->bool {
         "text.edit" => editable_shape(app).is_some(),
         "media.trim" => app.session.active().is_some_and(|d|d.selected_shapes().iter().any(|s|matches!(s.kind,deckcraft_model::ShapeKind::Media(_)))),
         "view.pane" => app.session.active().is_some_and(|d|!d.selection.shapes.is_empty()),
-        "mobile.smartart" | "mobile.equation" | "mobile.symbol" | "mobile.accessibility" => app.session.active().is_some(),
+        _ if phone_action(id) => app.session.active().is_some(),
         _ => ribbon::enabled(app,id),
     }
 }
@@ -665,6 +712,9 @@ fn group_actions(app: &mut SlideApp, ui: &mut Ui, index: usize) {
                 app.begin_text_edit(ui.ctx());
                 let _ = app.run("text.edit", json!({"id": id, "cell": [row, col]}));
             }
+            if chart.is_some() && super::button(ui, width, tr("Chart Design"), false, true) {
+                let _ = app.run("app.dialog", json!({"id": "chartOptions"}));
+            }
             if chart.is_some()
                 && super::button(ui, width, tr("Edit chart data"), false, true)
             {
@@ -690,7 +740,7 @@ fn group_actions(app: &mut SlideApp, ui: &mut Ui, index: usize) {
     if gname == "Export" {
         // Export is a plain text list (no icon) — one per row, full width.
         for &(id, _icon, en) in results {
-            if super::button(ui, ui.available_width(), tr(en), false, true) {
+            if super::button(ui, ui.available_width(), tr(en), false, enabled(app, id)) {
                 action(app, ui, id);
             }
         }
@@ -735,14 +785,14 @@ pub(super) fn animation_list(app: &mut SlideApp, ui: &mut Ui) {
     let rows: Vec<_> = slide.animations.iter().map(|a| {
         let name = doc.shape(a.shape).map(|s| s.name.clone()).unwrap_or_default();
         let effect = deckcraft_model::anim::animation_info(&a.effect, a.class).map_or(a.effect.as_str(), |entry| entry.1);
-        (a.shape.0, name, effect.to_owned(), a.duration_ms, a.delay_ms)
+        (a.shape.0, name, effect.to_owned(), a.duration_ms, a.delay_ms, a.start)
     }).collect();
 
     if rows.is_empty() { ui.label(tr("No animations on this slide")); }
     let triggers: Vec<_> = doc.shapes().iter().map(|s|(s.id.0,s.name.clone())).collect();
     let key = ui.scope_id().with(("effect-list", doc.uid, slide.id.0));
     egui::ScrollArea::vertical().id_salt(key).show(ui, |ui| {
-        for (i, (shape, name, effect, duration, delay)) in rows.iter().enumerate() {
+        for (i, (shape, name, effect, duration, delay, start)) in rows.iter().enumerate() {
             let selected = ui.data(|data| data.get_temp::<usize>(key)) == Some(i);
             let title = format!("{}. {} · {}", i + 1, name, tr(effect));
             if super::button(ui, ui.available_width(), &title, selected, true) {
@@ -765,8 +815,9 @@ pub(super) fn animation_list(app: &mut SlideApp, ui: &mut Ui) {
                 });
             }
             ui.horizontal_wrapped(|ui| {
-                for (value,en) in [("onClick","On click"),("withPrevious","With previous"),("afterPrevious","After previous")] {
-                    if super::button(ui,44.0,tr(en),false,true) {
+                use deckcraft_model::anim::AnimStart;
+                for (value,en,mode) in [("onClick","On click",AnimStart::OnClick),("withPrevious","With previous",AnimStart::WithPrevious),("afterPrevious","After previous",AnimStart::AfterPrevious)] {
+                    if super::button(ui,44.0,tr(en),*start == mode,true) {
                         let _ = app.run("animation.timing",json!({"index":i,"start":value}));
                     }
                 }
@@ -852,9 +903,13 @@ fn colors(app: &mut SlideApp, ui: &mut Ui, cat: Category) {
 /// a dedicated phone page rather than being executed bare (which would report "missing …").
 pub(super) fn action(app: &mut SlideApp, ui: &Ui, id: &str) {
     // Export group: `export.<fmt>` runs the export directly, no desktop-style dialog.
-    if let Some(fmt) = id.strip_prefix("export.") {
-        let extra = if fmt == "pdf" { json!({"layout":"slides","perPage":0,"includeHidden":false}) } else { json!({}) };
-        app.export_as(fmt, extra);
+    if let Some(fmt) = export_format(id) {
+        // The default PDF export is slides only, excluding hidden slides and speaker notes.
+        app.export_as(fmt, json!({}));
+        return;
+    }
+    if let Some(dialog) = mobile_dialog(id) {
+        let _ = app.run("app.dialog", json!({"id": dialog}));
         return;
     }
     match id {
@@ -919,7 +974,6 @@ pub(super) fn action(app: &mut SlideApp, ui: &Ui, id: &str) {
             }
         }
         "design.headerFooter" | "insert.slideNumber" => app.dialog = Some(Dialog::new("headerFooter")),
-        "media.trim" => app.dialog = Some(Dialog::new("trim")),
         "view.pane" => {
             canvas_page(app, ui);
             app.ui.format_tab = "fill".into();
@@ -927,21 +981,21 @@ pub(super) fn action(app: &mut SlideApp, ui: &Ui, id: &str) {
         }
         "comment.add" => app.dialog = Some(Dialog::new("comment")),
         "app.pasteSpecial" => app.dialog = Some(Dialog::new("pasteSpecial")),
-        "mobile.smartart" | "mobile.equation" | "mobile.symbol" | "mobile.accessibility" => {
-            let _ = app.run("app.dialog", json!({"id": &id["mobile.".len()..]}));
-        }
         "review.spelling" => app.dialog = Some(Dialog::new("spelling")),
         "app.preferences" => app.dialog = Some(Dialog::new("preferences")),
         "app.about" => app.dialog = Some(Dialog::new("about")),
         "show.setup" => app.dialog = Some(Dialog::new("setupShow")),
         "view.sorter" | "view.outline" | "view.notesPage" | "view.slideMaster" | "view.notesMaster" | "view.handoutMaster" | "view.notes" => {
             canvas_page(app, ui);
-            let _ = app.run(id, json!({}));
+            if app.run(id, json!({})).is_ok() && id == "view.notes" && app.ui.notes {
+                ui.ctx().memory_mut(|m| m.request_focus(egui::Id::unique("notes_edit")));
+            }
         }
         // View dialogs.
         "view.zoom" | "view.zoomDialog" => app.dialog = Some(Dialog::new("zoom")),
         "view.gridOptions" => app.dialog = Some(Dialog::new("gridOptions")),
         // Shape dialogs.
+        "picture.crop" => app.dialog = Some(Dialog::new("pictureCrop")),
         "shape.sizePosition" | "shape.resize" => app.dialog = Some(Dialog::new("sizePosition")),
         // Commands whose arguments are picked from a phone option gallery. Replaces the
         // desktop ribbon drop-downs that lived behind "Advanced tools".
@@ -953,7 +1007,7 @@ pub(super) fn action(app: &mut SlideApp, ui: &Ui, id: &str) {
         | "shape.smoothCorners" | "table.borders" | "shape.merge" | "picture.artisticEffect" | "picture.recolor"
         | "picture.style" | "table.style" | "shape.change" | "format.textWarp"
         | "insert.icon" | "animation.set" | "animation.add" | "animation.options"
-        | "transition.options" | "slide.layout" | "insert.zoom" | "table.merge" | "guide.add" | "picture.crop" => {
+        | "transition.options" | "slide.layout" | "insert.zoom" | "table.merge" | "guide.add" => {
             app.phone_gallery = Some(id.to_string());
             app.phone_page = Page::Gallery;
         }
@@ -1075,7 +1129,8 @@ fn gallery_options(app: &SlideApp, id: &str) -> (String, Vec<(Value, String)>) {
         "shape.effects" => (label("Shape effects"), vec![(json!({"shadow":"outer"}),"Outer shadow"),(json!({"shadow":"inner"}),"Inner shadow"),
             (json!({"reflection":"tight"}),"Reflection"),(json!({"softEdges":3}),"Soft edges"),(json!({"reset":true}),"Reset")]),
         "media.options" => (label("Playback"), vec![(json!({"autoplay":true}),"Autoplay"),(json!({"autoplay":false}),"On click"),
-            (json!({"loop":true}),"Loop"),(json!({"loop":false}),"Play once"),(json!({"volume":0}),"Mute"),(json!({"volume":1}),"Full volume")]),
+            (json!({"loop":true}),"Loop"),(json!({"loop":false}),"Play once"),(json!({"volume":0}),"Mute"),(json!({"volume":1}),"Full volume"),
+            (json!({"acrossSlides":true}),"Play Across Slides"),(json!({"acrossSlides":false}),"Play on this slide only")]),
         "table.options" => {
             let flags = app.session.active().and_then(|d| d.selected_shapes().into_iter().find_map(|s| {
                 if let deckcraft_model::ShapeKind::Table(t) = &s.kind {

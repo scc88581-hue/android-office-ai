@@ -116,6 +116,10 @@ impl SheetApp {
     }
 
     pub fn run_or_alert(&mut self, id: &str, params: Json) {
+        if id == "formulas.calculationOptions" && params.as_object().is_some_and(|p| p.is_empty()) {
+            self.open_dialog("mobileCalcOptions", params);
+            return;
+        }
         // A menu/shortcut opens the settings first; the Print page's button submits explicitly.
         if id == "file.print" {
             if self.services.print_native.is_some() {

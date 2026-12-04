@@ -289,6 +289,8 @@ pub enum Dialog {
         color: String,
         before: f32,
         after: f32,
+        #[serde(default)]
+        updates: Value,
     },
     /// Manage Styles: every style with its preview and description; modify, create, delete and
     /// show or hide them.
@@ -939,6 +941,7 @@ impl Dialog {
             },
             before: rp.space_before,
             after: rp.space_after,
+            updates: json!({}),
         })
     }
 }

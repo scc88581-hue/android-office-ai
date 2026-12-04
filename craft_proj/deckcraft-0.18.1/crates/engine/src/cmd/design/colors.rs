@@ -133,7 +133,7 @@ pub(super) fn fonts(s: &mut Session, p: &Value) -> Result<Value> {
     let name_v = p.get("name");
     let major_v = p.get("major");
     let minor_v = p.get("minor");
-    if name_v.is_none() && major_v.is_none() && minor_v.is_none() {
+    if name_v.is_none() && major_v.is_none() && minor_v.is_none() && p.get("majorEa").is_none() && p.get("minorEa").is_none() {
         let scheme = current_fonts(s)?;
         s.ui_requests.push(crate::UiRequest::Dialog { id: "themeFonts".into(), params: font_dialog_params(&scheme) });
         return ok();
@@ -152,7 +152,12 @@ pub(super) fn fonts(s: &mut Session, p: &Value) -> Result<Value> {
     let major = face_param("major", major_v)?;
     let minor = face_param("minor", minor_v)?;
     let current = current_fonts(s)?;
-    let next = next_font_scheme(&current, given.as_deref(), major.as_deref(), minor.as_deref())?;
+    let mut next = next_font_scheme(&current, given.as_deref(), major.as_deref(), minor.as_deref())?;
+    for (key, slot) in [("majorEa", &mut next.major.ea), ("minorEa", &mut next.minor.ea)] {
+        if let Some(value) = p.get(key) {
+            *slot = value.as_str().ok_or_else(|| bad("design.fonts", format!("{key} must be a string")))?.trim().to_owned();
+        }
+    }
     if next == current {
         return ok();
     }
@@ -171,7 +176,7 @@ fn current_fonts(s: &Session) -> Result<deckcraft_model::theme::FontScheme> {
 }
 
 fn font_dialog_params(scheme: &deckcraft_model::theme::FontScheme) -> Value {
-    json!({"name": scheme.name, "major": scheme.major.latin, "minor": scheme.minor.latin})
+    json!({"name": scheme.name, "major": scheme.major.latin, "minor": scheme.minor.latin, "majorEa": scheme.major.ea, "minorEa": scheme.minor.ea})
 }
 
 /// `None` when the key is absent. A present face must be a non-blank string.

@@ -377,12 +377,19 @@ fn go(s: &mut Session, p: &Value) -> Result<Value> {
     go_to(s, i)
 }
 fn next(s: &mut Session, _p: &Value) -> Result<Value> {
-    let i = s.doc()?.selection.slide + 1;
-    go_to(s, i)
+    let st = s.doc()?;
+    let current = st.selection.slide;
+    if current + 1 >= st.doc.slides.len() && st.selection.target == Target::Slides {
+        return Ok(json!({"index":current}));
+    }
+    go_to(s, current + 1)
 }
 fn prev(s: &mut Session, _p: &Value) -> Result<Value> {
-    let i = s.doc()?.selection.slide.saturating_sub(1);
-    go_to(s, i)
+    let sel = &s.doc()?.selection;
+    if sel.slide == 0 && sel.target == Target::Slides {
+        return Ok(json!({"index":0}));
+    }
+    go_to(s, sel.slide.saturating_sub(1))
 }
 fn first(s: &mut Session, _p: &Value) -> Result<Value> {
     go_to(s, 0)
@@ -904,6 +911,18 @@ mod tests {
         s.execute("slide.move", &json!({"ids": repeated, "to": 0})).expect("repeats");
         assert_eq!(order(&s), [ids[2], ids[0], ids[1]]);
         assert_eq!(selected(&s), (0, vec![ids[2]]));
+    }
+
+    #[test]
+    fn paging_at_either_end_keeps_the_object_selected() {
+        let mut s = Session::with_new();
+        s.execute("insert.chart", &json!({})).unwrap();
+        let selected = s.doc().unwrap().selection.shapes.clone();
+        assert!(!selected.is_empty());
+        for command in ["slide.next", "slide.previous"] {
+            s.execute(command, &json!({})).unwrap();
+            assert_eq!(s.doc().unwrap().selection.shapes, selected);
+        }
     }
 
     #[test]

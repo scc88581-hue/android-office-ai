@@ -690,7 +690,7 @@ pub fn export(p: &Presentation, main_ct: &str) -> Result<Vec<u8>, PptxError> {
             x.pkg.xml_part(&mname, CT_COMMENTS_MODERN, modern_comments_xml(&s.comments, &cname, &mut authors, &mut author_map));
             comment_rel = Some(rid);
         }
-        let xml = slide_xml(&mut x, &mut so, s, comment_rel.as_deref());
+        let xml = slide_xml(&mut x, &mut so, s, comment_rel.as_deref(), p.slides.len() - i);
         x.pkg.xml_part(&sname, CT_SLIDE, xml);
         x.pkg.rels(&sname, &so.rels);
         slide_rids.push(pres.rels.add("slide", &opc::relative("ppt/presentation.xml", &sname), false));
@@ -733,6 +733,9 @@ pub fn export(p: &Presentation, main_ct: &str) -> Result<Vec<u8>, PptxError> {
         .kept_parts
         .iter()
         .filter(|k| {
+            if k.binary.is_some() {
+                return opc::binary_metadata(&k.name, &k.rel_type, k.from_root) && !k.content_type.is_empty();
+            }
             let n = k.name.to_ascii_lowercase();
             !n.is_empty()
                 && !n.contains("..")
@@ -748,7 +751,9 @@ pub fn export(p: &Presentation, main_ct: &str) -> Result<Vec<u8>, PptxError> {
     }
     x.pkg.rels("ppt/presentation.xml", &pres.rels);
     for k in &kept {
-        if k.content_type.is_empty() {
+        if let Some(bytes) = &k.binary {
+            x.pkg.binary(&k.name, &k.content_type, bytes.as_ref().clone());
+        } else if k.content_type.is_empty() {
             x.pkg.raw(&k.name, k.xml.clone().into_bytes());
         } else {
             x.pkg.xml_part(&k.name, &k.content_type, k.xml.clone().into_bytes());
@@ -805,7 +810,7 @@ fn master_xml(x: &mut Exp, o: &mut Out, m: &Master, layouts: &[(u64, String)]) -
     w.finish()
 }
 
-fn slide_xml(x: &mut Exp, o: &mut Out, s: &Slide, comment_rel: Option<&str>) -> Vec<u8> {
+fn slide_xml(x: &mut Exp, o: &mut Out, s: &Slide, comment_rel: Option<&str>, remaining: usize) -> Vec<u8> {
     let mut w = W::new();
     root_open(&mut w, "p:sld", A::new().o("showMasterSp", (!s.show_master_shapes).then_some("0")).o("show", s.hidden.then_some("0")));
     let ids = csld(&mut w, x, o, &s.name, s.background.as_ref(), &s.shapes, &s.tags);
@@ -813,9 +818,7 @@ fn slide_xml(x: &mut Exp, o: &mut Out, s: &Slide, comment_rel: Option<&str>) -> 
     if let Some(t) = &s.transition {
         timing::transition(&mut w, x, o, t);
     }
-    if !s.animations.is_empty() {
-        timing::timing(&mut w, x, &s.animations, &s.shapes, &ids);
-    }
+    timing::timing(&mut w, x, &s.animations, &s.shapes, &ids, remaining);
     slide_ext_list(&mut w, s.raw_ext.as_deref(), comment_rel);
     w.close("p:sld");
     w.finish()

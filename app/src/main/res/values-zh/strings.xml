@@ -661,7 +661,7 @@
     <string name="format_zip">ZIP</string>
     <string name="trash_category_files">文件</string>
     <string name="trash_category_translations">翻译</string>
-    <string name="translation_cache_hint">网页和书本译文保留后可继续复用，不会自动过期。需要释放空间时，可在这里手动清理。</string>
+    <string name="translation_cache_hint">译文会一直保留到你手动清理。可以按来源整组删除，也可以选择单条译文。</string>
     <string name="translation_cache_count">%1$d 条 · %2$s</string>
     <string name="translation_cache_clear_all">全部清理</string>
     <string name="translation_cache_clear_day">清理当天</string>
@@ -946,4 +946,5 @@
     <string name="office_finish_input_before_tools">请先完成当前输入或关闭弹窗，再打开工具。</string>
     <string name="edit_original_colors">编辑时暂时关闭阅读主题，方便按文档原色调整内容。</string>
     <string name="ai_image_edit">图片编辑</string>
+    <string name="external_web_link_unavailable">没有可打开此链接的应用。</string>
 </resources>

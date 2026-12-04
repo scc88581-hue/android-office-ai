@@ -632,7 +632,7 @@
     <string name="format_zip">ZIP</string>
     <string name="trash_category_files">ファイル</string>
     <string name="trash_category_translations">翻訳</string>
-    <string name="translation_cache_hint">保存された Web サイトと書籍の翻訳は再利用可能であり、自動的に期限切れになることはありません。不要になったらここで削除してください。</string>
+    <string name="translation_cache_hint">保存した翻訳は、削除するまでここに残ります。翻訳元ごとにまとめて削除することも、個別に選んで削除することもできます。</string>
     <string name="translation_cache_count">%1$d エントリ · %2$s</string>
     <string name="translation_cache_clear_all">すべてクリア</string>
     <string name="translation_cache_clear_day">晴天</string>
@@ -892,4 +892,5 @@
     <string name="pdf_ocr_empty_page">このページに認識できる文字はありません。</string>
     <string name="office_finish_input_before_tools">入力を確定するか、ダイアログを閉じてからツールを開いてください。</string>
     <string name="edit_original_colors">編集結果を確認しやすいように、編集中は文書本来の色で表示します。</string>
+    <string name="external_web_link_unavailable">このリンクを開けるアプリがありません。</string>
 </resources>

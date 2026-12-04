@@ -652,7 +652,7 @@ pub(crate) fn phone_controls(ui: &mut egui::Ui, view: &mut DocView, doc: &Docume
     });
 }
 
-fn object_actions(ui: &mut egui::Ui, view: &mut DocView, doc: &Document, page: usize, targets: &[ObjectTarget]) {
+pub(crate) fn object_actions(ui: &mut egui::Ui, view: &mut DocView, doc: &Document, page: usize, targets: &[ObjectTarget]) {
     let Some(xf) = view.page_xform(page) else { return };
     let Ok(inventory) = view.objects.inventory(doc, page) else { return };
     let Some(bounds) = inventory.iter().filter(|o| targets.contains(&o.target))

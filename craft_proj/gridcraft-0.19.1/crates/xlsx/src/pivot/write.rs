@@ -865,6 +865,10 @@ fn write_data_fields(s: &mut String, c: &Cache, layout: &PivotTableLayout<'_>, f
             PivotShowAs::PercentOfGrandTotal => s.push_str(" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\""),
             PivotShowAs::PercentOfColumnTotal => s.push_str(" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\""),
             PivotShowAs::PercentOfRowTotal => s.push_str(" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\""),
+            PivotShowAs::DifferenceFromPrevious | PivotShowAs::PercentDifferenceFromPrevious => {
+                let mode = if value.show_as == PivotShowAs::DifferenceFromPrevious { "difference" } else { "percentDiff" };
+                let _ = write!(s, " showDataAs=\"{mode}\" baseField=\"{base_field}\" baseItem=\"1048828\"");
+            }
             PivotShowAs::RunningTotal => {
                 let _ = write!(s, " showDataAs=\"runTotal\" baseField=\"{base_field}\" baseItem=\"0\"");
             }

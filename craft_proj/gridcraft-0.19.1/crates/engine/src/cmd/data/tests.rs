@@ -13,6 +13,13 @@ fn filter_blanks_include_empty_text_and_formula_results() {
     assert!(!vals.iter().any(|(t, _)| t.is_empty()), "{vals:?}");
     let blanks: Vec<_> = vals.into_iter().filter(|(t, _)| t == "(Blanks)").collect();
     assert_eq!(blanks, vec![("(Blanks)".to_string(), true)]);
+    for (value, hidden, blank_checked, space_checked) in [(" ", 3, false, true), ("", 2, true, false)] {
+        let r = s.execute("data.filterBy", json!({"column": "B", "values": [value]})).unwrap();
+        assert_eq!(r["hiddenRows"], hidden);
+        let vals = filter_values(&s.doc().unwrap().wb, 0, 1);
+        assert!(vals.contains(&("(Blanks)".to_string(), blank_checked)));
+        assert!(vals.contains(&(" ".to_string(), space_checked)));
+    }
 }
 
 #[test]

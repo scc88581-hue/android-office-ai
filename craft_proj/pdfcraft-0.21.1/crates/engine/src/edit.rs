@@ -677,6 +677,7 @@ pub enum Edit {
     /// Bake Fill & Sign text, marks and signatures into the page. Other comments and fields stay.
     /// A no-op (no undo step) when the document has none.
     FlattenFillSign,
+    FlattenStamps,
     /// Protect with passwords and permissions (written by the next save, which is a full rewrite).
     Protect(Protection),
     /// Remove password security (needs the owner password).

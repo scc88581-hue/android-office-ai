@@ -95,7 +95,7 @@ fun AppInformationPage(key: String, onBack: () -> Unit) {
                         uiText(R.string.pay_free) to (uiText(R.string.pay_note) + "\n" + uiText(R.string.ai_subscription_required)),
                         uiText(com.tools123.epubreader.R.string.i18n_why_is_ai_paused_ab560) to uiText(com.tools123.epubreader.R.string.i18n_check_the_battery_protection_threshold_ai_equalization__e20cc),
                         uiText(com.tools123.epubreader.R.string.i18n_where_are_deleted_files_49dc1) to uiText(com.tools123.epubreader.R.string.i18n_files_are_moved_to_trash_restore_or_permanently_delete__a259c),
-                        uiText(com.tools123.epubreader.R.string.i18n_where_are_browser_downloads_05a28) to uiText(com.tools123.epubreader.R.string.i18n_browser_downloads_use_the_system_download_service_and_a_08042))
+                    )
                     R.string.ui_privacy_policy -> legalPrivacy(english)
                     R.string.ui_terms_of_use -> legalTerms(english)
                     else -> emptyList()

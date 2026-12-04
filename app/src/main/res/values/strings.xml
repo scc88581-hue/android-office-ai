@@ -679,7 +679,7 @@
     <string name="format_zip">ZIP</string>
     <string name="trash_category_files">Files</string>
     <string name="trash_category_translations">Translations</string>
-    <string name="translation_cache_hint">Saved website and book translations stay available for reuse and never expire automatically. Remove them here when you no longer need them.</string>
+    <string name="translation_cache_hint">Saved translations stay here until you delete them. You can remove an entire source or select individual entries.</string>
     <string name="translation_cache_count">%1$d entries · %2$s</string>
     <string name="translation_cache_clear_all">Clear all</string>
     <string name="translation_cache_clear_day">Clear day</string>
@@ -976,4 +976,5 @@
     <string name="pdf_ocr_empty_page">No text recognized on this page.</string>
     <string name="office_finish_input_before_tools">Finish the current input or close the dialog to open tools.</string>
     <string name="edit_original_colors">Editing shows the original document colors so you can see how your changes will look.</string>
+    <string name="external_web_link_unavailable">No app is available to open this link.</string>
 </resources>

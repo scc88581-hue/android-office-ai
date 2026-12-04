@@ -58,7 +58,7 @@ Rebuild the committed arm64 worker after source changes:
 
 ```powershell
 python native/npu/prepare-geniex.py
-bash native/npu/build-worker.sh
+wsl bash /mnt/e/project/epub_app/native/npu/build-worker.sh
 ```
 
 Then build the APK and run `python -X utf8 native/npu/test-worker.py --serial SERIAL`.
@@ -110,8 +110,8 @@ python native/npu/prepare-geniex.py
 Cross-compile using Android NDK r27c in WSL (adjust NDK/repository paths):
 
 ```bash
-NDK="$ANDROID_NDK_HOME"
-REPO="$(pwd)"
+NDK=/home/administrator/llm/android-ndk-r27c
+REPO=/mnt/e/project/epub_app
 "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang++" \
   -O2 -std=c++17 -static-libstdc++ -I"$REPO/outputs/npu-probe" \
   "$REPO/native/npu/geniex-probe.cpp" -L"$REPO/outputs/npu-probe/geniex-libs" \

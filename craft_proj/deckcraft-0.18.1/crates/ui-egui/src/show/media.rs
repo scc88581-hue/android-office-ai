@@ -12,6 +12,7 @@ pub(super) fn show_media(app: &mut SlideApp, show: &mut Show, doc_uid: u64, doc:
     if show.media_slide == cur {
         return;
     }
+    let previous_slide = show.media_slide;
     show.media_slide = cur;
     let trans = cur.and_then(|i| doc.slides.get(i)).and_then(|s| s.transition.as_ref());
     let sound = trans.and_then(|t| t.sound);
@@ -23,12 +24,17 @@ pub(super) fn show_media(app: &mut SlideApp, show: &mut Show, doc_uid: u64, doc:
             .media
             .ids()
             .into_iter()
-            .filter(|id| app.media.clip(*id).is_some_and(|c| crate::media::carries_over(c, doc, *id, i)))
+            .filter(|id| app.media.clip(*id).is_some_and(|clip| {
+                let origin = show.media_origin.entry(*id).or_insert(previous_slide.unwrap_or(i));
+                crate::media::carries_over(clip, doc, *id, i)
+                    && clip.playback_slide_count.is_none_or(|count| i.checked_sub(*origin).is_some_and(|n| n < count as usize))
+            }))
             // A transition sound plays to its end, as in PowerPoint, unless the new slide has its own.
             .chain((sound.is_none() && !stop_previous).then_some(TRANSITION_SOUND).filter(|id| app.media.is_playing(*id)))
             .collect(),
         None => vec![],
     };
+    show.media_origin.retain(|id, _| keep.contains(id));
     for id in app.media.ids() {
         if !keep.contains(&id) {
             app.media.stop(id);
@@ -42,6 +48,7 @@ pub(super) fn show_media(app: &mut SlideApp, show: &mut Show, doc_uid: u64, doc:
     if let Some(i) = cur {
         for (id, _, clip) in crate::media::slide_media(doc, i) {
             if clip.autoplay && !keep.contains(&id) {
+                show.media_origin.insert(id, i);
                 app.media.play(doc_uid, doc, id, &clip, None, crate::media::Owner::Show);
             }
         }

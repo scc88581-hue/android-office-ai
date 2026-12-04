@@ -325,6 +325,7 @@ struct ShowContext<'a> {
     col_path: &'a [u32],
     value_index: usize,
     level0: &'a [u32],
+    previous: &'a HashMap<u32, u32>,
     siblings: &'a HashMap<Vec<u32>, Vec<u32>>,
     cache: &'a ShowCache,
 }
@@ -434,6 +435,21 @@ fn show_value(definition: &PivotValue, raw: Value, lookup: &ValueLookup<'_>, con
         PivotShowAs::PercentOfGrandTotal => ratio(raw, lookup.get(&[], &[], context.value_index)),
         PivotShowAs::PercentOfColumnTotal => ratio(raw, lookup.get(&[], context.col_path, context.value_index)),
         PivotShowAs::PercentOfRowTotal => ratio(raw, lookup.get(context.row_path, &[], context.value_index)),
+        PivotShowAs::DifferenceFromPrevious | PivotShowAs::PercentDifferenceFromPrevious => {
+            let Some(previous) = context.row_path.first().and_then(|id| context.previous.get(id)) else { return Value::Empty };
+            let mut path = context.row_path.to_vec();
+            path[0] = *previous;
+            match (raw, lookup.get(&path, context.col_path, context.value_index)) {
+                (Value::Number(current), Some(Value::Number(base))) => {
+                    let difference = Value::number(current - base);
+                    if definition.show_as == PivotShowAs::PercentDifferenceFromPrevious {
+                        ratio(difference, Some(Value::number(base)))
+                    } else { difference }
+                }
+                (Value::Error(err), _) | (_, Some(Value::Error(err))) => Value::Error(err),
+                _ => Value::Empty,
+            }
+        }
         PivotShowAs::RunningTotal => running_total(raw, lookup, context),
         PivotShowAs::Rank => ranked_value(raw, lookup, context),
     }
@@ -567,6 +583,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
     let mut siblings: HashMap<Vec<u32>, Vec<u32>> = HashMap::new();
     collect_siblings(&row_tree, &mut Vec::new(), &mut siblings);
     let level0: Vec<u32> = row_tree.iter().map(|n| n.item).collect();
+    let previous = level0.windows(2).map(|pair| (pair[1], pair[0])).collect();
 
     let val_names: Vec<String> = vals.iter().map(|(_, v)| v.name.clone()).collect();
     let ctx = Ctx { pt, rows: row_fields.clone(), row_items, row_fmts: row_fmts.clone(), vpos, val_names: val_names.clone() };
@@ -681,7 +698,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
     let data_fmt: Vec<Option<String>> = vals
         .iter()
         .map(|(vs, v)| match v.show_as {
-            PivotShowAs::PercentOfGrandTotal | PivotShowAs::PercentOfColumnTotal | PivotShowAs::PercentOfRowTotal => {
+            PivotShowAs::PercentOfGrandTotal | PivotShowAs::PercentOfColumnTotal | PivotShowAs::PercentOfRowTotal | PivotShowAs::PercentDifferenceFromPrevious => {
                 Some(v.number_format.clone().unwrap_or_else(|| "0.00%".into()))
             }
             PivotShowAs::Rank => v.number_format.clone(),
@@ -756,7 +773,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
             let Some((_, vdef)) = vals.get(*vi) else { continue };
             let cp = spec.path.as_slice();
             let Some(raw) = lookup.get(rp, cp, *vi) else { continue };
-            let context = ShowContext { row_path: rp, col_path: cp, value_index: *vi, level0: &level0, siblings: &siblings, cache: &show_cache };
+            let context = ShowContext { row_path: rp, col_path: cp, value_index: *vi, level0: &level0, previous: &previous, siblings: &siblings, cache: &show_cache };
             let shown = show_value(vdef, raw, &lookup, &context);
             if let Some(pr) = probe.as_deref_mut() {
                 if pr.at == Some((r, l + j)) {

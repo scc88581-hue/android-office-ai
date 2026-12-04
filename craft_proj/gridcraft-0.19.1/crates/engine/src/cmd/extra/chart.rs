@@ -59,6 +59,15 @@ pub(super) fn add_element(s: &mut Session, p: &Json) -> Result<Json> {
                 if only.is_some_and(|i| i >= c.series.len()) {
                     return Err(bad("chart.addElement", "no such series"));
                 }
+                if let Some(index) = p.get("trendlineIndex") {
+                    let series = only.and_then(|i| c.series.get_mut(i))
+                        .ok_or_else(|| bad("chart.addElement", "specify a series for an individual trendline"))?;
+                    let index = index.as_u64().and_then(|n| usize::try_from(n).ok())
+                        .filter(|&i| i < series.trendlines.len() && !on)
+                        .ok_or_else(|| bad("chart.addElement", "invalid trendline to remove"))?;
+                    series.trendlines.remove(index);
+                    return Ok(());
+                }
                 let targets: Vec<usize> = (0..c.series.len()).filter(|i| only.is_none_or(|o| o == *i)).collect();
                 if !on {
                     for i in targets {

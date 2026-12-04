@@ -335,19 +335,19 @@ fn handle_column_header_press(app: &mut SheetApp, input: &InteractionInput<'_>, 
     let resp = input.response;
     let in_col_header = input.in_column_header;
     if in_col_header {
-        if let Some((c, x)) = col_edge_within(geo, sh, p.x, if input.context.input(crate::phone_pointer::touch_frame) && input.response.drag_started() { 28.0 } else { 4.0 }) {
-            app.grid.drag = Drag::ResizeCol { col: c, start: p.x, orig: sh.col_width(c).max(0.0) * 0.0 + (x - geo.x(sh, c)) / geo.z };
-            return;
-        }
         let c = geo.col_at(sh, p.x);
         // A Table heading's filter button, while the header names stand in for the letters.
-        if let Some(h) = table_headings(geo, sh, sel.active).into_iter().find(|h| h.col == c && h.button.is_some_and(|b| {
-            if input.primary_clicked && app.interaction.host() {
+        if input.primary_clicked && let Some(h) = table_headings(geo, sh, sel.active).into_iter().find(|h| h.col == c && h.button.is_some_and(|b| {
+            if app.interaction.host() {
                 let hit = Rect::from_center_size(b.center(), vec2(44.,44.)).intersect(h.rect);
                 hit.contains(p)
             } else { b.contains(p) }
         })) {
             app.grid.filter_menu = Some((c, h.header_row, geo.mirror_pos(p)));
+            return;
+        }
+        if let Some((c, x)) = col_edge_within(geo, sh, p.x, if input.context.input(crate::phone_pointer::touch_frame) && input.response.drag_started() { 28.0 } else { 4.0 }) {
+            app.grid.drag = Drag::ResizeCol { col: c, start: p.x, orig: (x - geo.x(sh, c)) / geo.z };
             return;
         }
         if point_header(app, wb, sh, RangeRef::cols(c, c), mods.shift, mods.command) {
@@ -447,7 +447,7 @@ fn handle_press(app: &mut SheetApp, input: &InteractionInput<'_>) {
         return;
     }
     // Filter dropdown buttons.
-    if is_filter_button(sh, geo, p, app.interaction.host()) {
+    if primary_clicked && is_filter_button(sh, geo, p, app.interaction.host()) {
         app.grid.filter_menu = Some((c.col, c.row, geo.mirror_pos(p)));
         return;
     }

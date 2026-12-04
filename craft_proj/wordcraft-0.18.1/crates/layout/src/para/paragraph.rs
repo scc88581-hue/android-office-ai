@@ -721,7 +721,15 @@ pub fn layout_para(p: &Paragraph, env: &ParaEnv) -> ParaLayout {
     let gone = mark_left_out && (p.text.is_empty() || left.first() == Some(&(0..p.text.len())));
     pl.left_out = left;
     keep_graphemes_whole(&mut pl);
-    break_lines(&mut pl, env, mark_style, env.label.as_ref().map(|(_, l)| l));
+    break_lines(&mut pl, env, mark_style, env.label.as_ref().map(|(_, l)| l), &p.text);
+    let [before, after] = pl.rp.spacing_lines;
+    let padding = if doc.settings.odf.is_some() { pl.rp.padding } else { [0.0; 4] };
+    if !pl.rp.before_auto && let (Some(units), Some(line)) = (before, pl.lines.first()) {
+        pl.rp.space_before = (line.height * (units as f32 / 100.0)).min(1584.0) + padding[0];
+    }
+    if !pl.rp.after_auto && let (Some(units), Some(line)) = (after, pl.lines.last()) {
+        pl.rp.space_after = (line.height * (units as f32 / 100.0)).min(1584.0) + padding[2];
+    }
     if gone {
         collapse(&mut pl);
     }

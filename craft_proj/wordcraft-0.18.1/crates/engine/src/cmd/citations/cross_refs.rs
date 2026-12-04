@@ -7,12 +7,26 @@ pub(super) fn cross_ref(s: &mut Session, v: &Value) -> CmdResult {
     let Some(target) = p::str(v, "target") else {
         return Ok(Value::Array(targets.iter().map(|(t, _)| json!(t)).collect()));
     };
-    let find = |ts: Vec<(String, Pos)>| ts.into_iter().find(|(t, _)| t == target || t.starts_with(target));
-    let (text, pos) = find(targets).ok_or_else(|| CmdError::Params(format!("no {to} `{target}`")))?;
+    let requested_pos: Option<Pos> = v
+        .get("targetPos")
+        .map(|p| serde_json::from_value(p.clone()))
+        .transpose()
+        .map_err(|_| CmdError::Params("invalid cross-reference position".into()))?;
+    let exact = targets.iter().any(|(label, _)| label == target);
+    let mut matches = targets.into_iter().filter(|(label, pos)| match &requested_pos {
+        Some(want) => pos == want && label == target,
+        None if exact => label == target,
+        None => label.starts_with(target),
+    });
+    let (text, pos) = matches.next().ok_or_else(|| CmdError::Params(format!("no {to} `{target}`")))?;
+    if matches.next().is_some() {
+        return Err(CmdError::Params("ambiguous cross-reference; choose a specific target".into()));
+    }
     let show = p::str(v, "show").unwrap_or("text");
-    let page = page_of(s, &pos);
     let result = match show {
-        "page" => page.to_string(),
+        "page" => page_of(s, &pos).to_string(),
+        "headingNumber" if to == "heading" => crate::cmd::references::full_heading_number(&s.doc, &pos.path)
+            .ok_or_else(|| CmdError::Params("The selected heading has no supported list number.".into()))?,
         "number" => text.split(':').next().unwrap_or(&text).trim().to_string(),
         "aboveBelow" => {
             if pos < s.sel.focus {
@@ -25,17 +39,26 @@ pub(super) fn cross_ref(s: &mut Session, v: &Value) -> CmdResult {
         _ => text.clone(),
     };
     let props = s.typing_props();
-    let at = delete_selection(s)?;
     // The field points at a bookmark: the named one, or a hidden `_Ref` bookmark on the target
     // paragraph (as Word does), so Update Field and Word can resolve it.
-    let (name, at) = if to == "bookmark" {
-        (text, at)
+    let name = if to == "bookmark" {
+        text
     } else {
-        // Deleting the selection can move paragraphs: look the target up again.
-        let (_, pos) = find(ref_targets(s, to)).ok_or_else(|| CmdError::Params(format!("no {to} `{target}`")))?;
-        ref_bookmark(s, &pos, show == "number", at)?
+        let (start, end) = s.sel.ordered();
+        let target_end = Pos { off: s.doc.para_at(&pos).map_or(0, Paragraph::len), ..pos.clone() };
+        if start != end && start < target_end && pos < end {
+            return Err(CmdError::Params("the replacement selection overlaps its cross-reference target".into()));
+        }
+        // Anchor the actual chosen paragraph before replacing text can move it.
+        ref_bookmark(s, &pos, show == "number")?
     };
-    let instr = format!("{} {name} \\h", if show == "page" { "PAGEREF" } else { "REF" });
+    let at = delete_selection(s)?;
+    let switch = match show {
+        "headingNumber" if to == "heading" => " \\w",
+        "aboveBelow" => " \\p",
+        _ => "",
+    };
+    let instr = format!("{} {name}{switch} \\h", if show == "page" { "PAGEREF" } else { "REF" });
     let end = s.doc.insert_object(
         &at,
         InlineObject::Field { instr, result: result.clone(), locked: false, dirty: false, code: false, form: String::new() },
@@ -153,9 +176,8 @@ pub fn ref_targets(s: &Session, to: &str) -> Vec<(String, Pos)> {
 }
 
 /// The hidden `_Ref` bookmark around the target paragraph at `pos` (its label and number only
-/// when `number_only`), reusing one already there. Returns its name and `at` moved past the
-/// bookmark marks inserted before it.
-fn ref_bookmark(s: &mut Session, pos: &Pos, number_only: bool, mut at: Pos) -> Result<(String, Pos), CmdError> {
+/// when `number_only`), reusing one already there and preserving the insertion selection.
+fn ref_bookmark(s: &mut Session, pos: &Pos, number_only: bool) -> Result<String, CmdError> {
     const MARK: usize = wordcraft_doc::para::OBJ.len_utf8();
     let para = s.doc.para(pos.story, &pos.path).ok_or_else(|| CmdError::Params("cross-reference target is gone".into()))?;
     let end = if number_only { para.text.find(':').unwrap_or(para.len()) } else { para.len() };
@@ -168,7 +190,7 @@ fn ref_bookmark(s: &mut Session, pos: &Pos, number_only: bool, mut at: Pos) -> R
                 && para.text.get(o.saturating_add(MARK)..).is_some_and(|rest| if number_only { rest.starts_with(':') } else { rest.is_empty() })
         });
         if same {
-            return Ok((name.clone(), at));
+            return Ok(name.clone());
         }
     }
     let next =
@@ -177,12 +199,15 @@ fn ref_bookmark(s: &mut Session, pos: &Pos, number_only: bool, mut at: Pos) -> R
     let props = CharProps::default();
     s.doc.insert_object(&Pos { off: end, ..pos.clone() }, InlineObject::BookmarkEnd { name: name.clone() }, &props)?;
     s.doc.insert_object(&Pos { off: 0, ..pos.clone() }, InlineObject::BookmarkStart { name: name.clone() }, &props)?;
-    if at.story == pos.story && at.path == pos.path {
+    for at in [&mut s.sel.anchor, &mut s.sel.focus] {
+        if at.story != pos.story || at.path != pos.path {
+            continue;
+        }
         if at.off >= end {
             at.off = at.off.saturating_add(2 * MARK);
         } else if at.off > 0 {
             at.off = at.off.saturating_add(MARK);
         }
     }
-    Ok((name, at))
+    Ok(name)
 }

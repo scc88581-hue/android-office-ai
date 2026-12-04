@@ -184,6 +184,16 @@ pub(crate) fn format_chart_by_id(app: &mut SheetApp, ui: &mut Ui, id: u32) {
     let owner=app.session.active().and_then(|d| Some((d.uid, d.wb.active()?.uid.get())));
     let theme = app.session.active().map(|d| d.wb.theme.clone()).unwrap_or_default();
     let lang = crate::i18n::current(ui.ctx());
+    if chart.kind == gridcraft_engine::model::ChartKind::Combo {
+        ui.collapsing(lang.tr("Secondary Axis"), |ui| {
+            for (index, series) in chart.series.iter().enumerate() {
+                let mut secondary = series.secondary;
+                if ui.checkbox(&mut secondary, format!("{} {}", lang.tr("Series"), index + 1)).changed() {
+                    app.run_or_alert("chart.set", json!({"chart": id, "series": index, "secondary": secondary}));
+                }
+            }
+        });
+    }
     ui.collapsing(lang.tr("Chart Title"), |ui| {
         let field = egui::Id::unique(("gridcraft.chart_title", owner, id));
         if let Some(title) = crate::widgets::committed_text(ui, field, chart.title.as_deref().unwrap_or(""), None) {

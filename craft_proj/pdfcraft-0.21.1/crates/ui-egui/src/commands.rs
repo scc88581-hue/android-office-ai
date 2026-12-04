@@ -520,6 +520,9 @@ impl PdfCraftApp {
                     }
                 }
             }
+            "comment.flattenStamps" => {
+                self.apply_edit(Edit::FlattenStamps);
+            }
             "comment.flatten" => {
                 self.apply_edit(Edit::Flatten { comments: true, fields: false });
             }

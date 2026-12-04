@@ -166,7 +166,7 @@ pub(crate) fn check_permission(edit: &Edit, p: &pdfcraft_cos::Permissions) -> Re
         | Edit::RegisterTextFont { .. }
         | Edit::EditPageImage { .. }
         | Edit::Flatten { .. }
-        | Edit::FlattenFillSign => {
+        | Edit::FlattenStamps | Edit::FlattenFillSign => {
             if p.modify() {
                 Ok(())
             } else {
@@ -1108,6 +1108,10 @@ pub(crate) fn run_edit(doc: &mut pdfcraft_cos::Document, edit: &Edit, cx: &mut E
                 return Err(EditError::Invalid("this dynamic XFA form was not laid out, so there is no static form to keep".into()));
             }
             strip_xfa(doc, cx)?;
+        }
+        Edit::FlattenStamps => {
+            let pages = pdfcraft_model::pages(doc);
+            pdfcraft_edit::flatten_stamps(doc, &(0..pages.len()).collect::<Vec<_>>())?;
         }
         Edit::FlattenFillSign => {
             let n = pdfcraft_model::pages(doc).len();

@@ -2,7 +2,7 @@ import { translate } from '../i18n/index.js'
 import { showToast } from '../components/base/toastState.js'
 import { create } from 'zustand'
 import { loadFile, saveFiles, saveSession, loadSession } from './chat/db.js'
-import type { BrowserPage, Session, Message } from './chat/types.js'
+import type { Session, Message } from './chat/types.js'
 import type { MessageStreamEvent, MessageParam } from './api/types.js'
 
 declare global {
@@ -32,7 +32,6 @@ declare global {
     readerChatEvent(id: string, event: NativeEvent): void
     refreshReaderModels(): void
     readerSearchChecked(id: string, error: string): void
-    attachBrowserPage(json: string): boolean
     readerBack(edge: boolean): boolean
   }
 }
@@ -43,7 +42,7 @@ const config = (): Model => {
   try { return JSON.parse(window.ReaderChat.configuration()) }
   catch { return {model:'',image:'',identity:'',search:false,links:false} }
 }
-export const useReader = create(() => ({...config(), browserOn:false, searchCheck:"", searchOn: false, linksOn: false}))
+export const useReader = create(() => ({...config(), searchCheck:"", searchOn: false, linksOn: false}))
 export const toggleSearch = () => {
   const {searchOn, searchCheck} = useReader.getState()
   if (searchOn || searchCheck) {
@@ -66,7 +65,7 @@ window.refreshReaderModels = () => {
   const next = config()
   if (next.identity !== useReader.getState().identity) {
     if (useReader.getState().searchCheck) window.ReaderChat.cancelSearchCheck()
-    useReader.setState({...next, browserOn:false, searchOn:false, linksOn:false, searchCheck:''})
+    useReader.setState({...next, searchOn:false, linksOn:false, searchCheck:''})
   } else useReader.setState(next)
 }
 
@@ -81,7 +80,7 @@ export const encodeBlob = (blob: Blob): Promise<string> => new Promise((resolve,
   reader.readAsDataURL(blob)
 })
 
-export async function* nativeStream(sessionId: string, messages: MessageParam[], files: Map<string, File>, signal: AbortSignal, question: string, page: BrowserPage | undefined, filenames: Map<string,string>, status: (text:string) => void, attachmentHistory: Message[] = []): AsyncGenerator<MessageStreamEvent> {
+export async function* nativeStream(sessionId: string, messages: MessageParam[], files: Map<string, File>, signal: AbortSignal, filenames: Map<string,string>, status: (text:string) => void, attachmentHistory: Message[] = []): AsyncGenerator<MessageStreamEvent> {
   const model = useReader.getState()
   const history = []
   const editFiles = new Set(attachmentHistory.flatMap(msg => msg.role === 'user' ? msg.files.filter(f => f.editImage).map(f => f.serverId ?? f.id) : []))
@@ -132,8 +131,7 @@ export async function* nativeStream(sessionId: string, messages: MessageParam[],
   const abort = () => { window.ReaderChat.cancel(id); wake?.() }
   signal.addEventListener('abort',abort)
   try {
-    if (model.browserOn) useReader.setState({ browserOn: false })
-    window.ReaderChat.send(id, JSON.stringify({sessionId,history,file,editImage:editImage || !!previousImage,fileSelectionPending,documentId:previousDocument,pageUrl:page?.url,pageTitle:page?.title,pageText:page?.text,browser:model.browserOn && !file,question,search:model.search && model.searchOn,links:model.links && model.linksOn}))
+    window.ReaderChat.send(id, JSON.stringify({sessionId,history,file,editImage:editImage || !!previousImage,fileSelectionPending,documentId:previousDocument,search:model.search && model.searchOn,links:model.links && model.linksOn}))
     yield {type:'content_block_start',index:0,content_block:{type:'text',text:''}}
     let displayed = ''
     while (true) {

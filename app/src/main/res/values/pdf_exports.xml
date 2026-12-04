@@ -18,10 +18,15 @@
     <string name="remote_pdf_save">Save OCR PDF</string>
     <string name="pdf_upload_confirming">Waiting for server confirmation</string>
     <string name="pdf_upload_timeout">The upload timed out. Retry to check whether the server already received the PDF.</string>
-    <string name="pdf_comfort_reading">Comfort reading (EPUB)</string>
+    <string name="pdf_comfort_reading">Read this PDF as an EPUB</string>
     <string name="pdf_crop_width_locked">Reading width locked. Pinch again to adjust.</string>
     <string name="pdf_restore_width">Restore page width</string>
     <string name="ocr_layout_hint">Best for clearly printed Chinese and English in horizontal, single-column layouts. Vertical text, handwriting, tables and multiple columns may have errors in text or reading order.</string>
     <string name="pdf_previous_export">Use this earlier export?</string>
     <string name="pdf_dark_scan">Dark + invert scans</string>
+    <string name="craft_save_exit">Save and leave</string>
+    <string name="craft_discard_exit">Leave without saving</string>
+    <string name="pdf_show_controls_hint">Tap the page to show the controls</string>
+    <string name="craft_edit_beta">%1$s (Beta)</string>
+    <string name="pdf_restored_content_save_copy">Undo restored redacted content. Save it as a separate copy.</string>
 </resources>

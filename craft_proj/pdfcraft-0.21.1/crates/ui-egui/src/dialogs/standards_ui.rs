@@ -112,11 +112,16 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut PdfCraftApp, t: &Tokens) -> bool
         });
     });
     ui.add_space(10.0);
+    let protected = app.active_ids().and_then(|(_, id)| app.session.get(id)).is_some_and(|d| d.info.encrypted);
+    if protected {
+        ui.label(tl!("PDF/A removes password protection. Save a separate file to keep the protected original."));
+    }
+    let convert_label = if protected { tl!("Remove protection and convert") } else { tl!("Save as PDF/A") };
     let mut close = false;
     let mut action = None;
     ui.horizontal_wrapped(|ui| {
         widgets::action_row(ui, |ui| {
-            if widgets::pill_button(ui, tl!("Save as PDF/A"), true).clicked() {
+            if widgets::pill_button(ui, convert_label, true).clicked() {
                 action = Some(true);
             }
             if widgets::pill_button(ui, tl!("Verify"), false).clicked() {

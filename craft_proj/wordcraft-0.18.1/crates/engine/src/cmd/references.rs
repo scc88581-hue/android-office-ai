@@ -13,6 +13,10 @@ use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
 mod fields;
 mod notes;
 mod numbers;
+
+pub(super) fn full_heading_number(doc: &wordcraft_doc::Document, target: &Path) -> Option<String> {
+    numbers::ref_number(&numbers::para_numbers(doc), target, None, 'w')
+}
 mod properties;
 mod toc;
 
@@ -26,7 +30,7 @@ pub use properties::{bookmark_text, date_picture};
 #[cfg(test)]
 use toc::cached_toc_tabs;
 pub use toc::{caret_in_toc, leader, level_range, toc_instr, update_toc};
-pub(crate) use toc::{headings, toc_bookmark};
+pub(crate) use toc::{headings, toc_bookmark, update_output_tocs};
 use toc::{insert_toc, remove_toc, toc_range};
 
 pub fn specs() -> Vec<CommandSpec> {

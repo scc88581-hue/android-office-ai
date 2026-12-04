@@ -869,6 +869,9 @@ pub struct PdfCraftApp {
     pub pending_remote_link: Option<PendingRemoteLink>,
 }
 
+mod mobile_delivery;
+#[cfg(test)]
+mod mobile_delivery_tests;
 #[cfg(target_arch = "wasm32")]
 mod ai_host;
 #[cfg(target_arch = "wasm32")]

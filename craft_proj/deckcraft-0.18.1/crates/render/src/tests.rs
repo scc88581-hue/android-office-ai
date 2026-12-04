@@ -16,6 +16,22 @@ fn deck_with(shapes: Vec<Shape>) -> Presentation {
 }
 
 #[test]
+fn changing_a_bubble_size_changes_slide_pixels() {
+    let draw = |sizes: &[f64]| {
+        let mut chart = Chart::sample(ChartType::Bubble);
+        chart.series.truncate(1);
+        let series = &mut chart.series[0];
+        series.x_values = vec![Some(1.), Some(2.)];
+        series.values = vec![Some(1.), Some(2.)];
+        series.sizes = sizes.iter().copied().map(Some).collect();
+        let shape = Shape { id: ShapeId(912), xfrm: Some(Xfrm::new(40.,40.,400.,300.)),
+            kind: ShapeKind::Chart(Box::new(chart)), ..Default::default() };
+        render_slide(&deck_with(vec![shape]),0,&RenderOpts {scale:1., ..Default::default()}).pixels
+    };
+    assert!(draw(&[1.,9.]) != draw(&[9.,1.]));
+}
+
+#[test]
 fn blank_slide_renders_white_background() {
     let p = Presentation::default();
     let img = render_slide(&p, 0, &RenderOpts { scale: 0.25, ..Default::default() });
@@ -2878,7 +2894,8 @@ fn charts_in_degenerate_frames_draw_without_panicking() {
             for legend in [None, Some("b"), Some("t"), Some("r"), Some("l"), Some("tr")] {
                 let mut c = Chart::sample(k);
                 c.legend = legend.map(String::from);
-                crate::chart::draw(&mut ctx, &rctx, &c, kurbo::Affine::IDENTITY, w, h);
+                let mut canvas = crate::chart::ChartCanvas::new(&mut ctx, None, kurbo::Affine::IDENTITY);
+                crate::chart::draw(&mut canvas, &rctx, &c, kurbo::Affine::IDENTITY, w, h);
             }
         }
     }

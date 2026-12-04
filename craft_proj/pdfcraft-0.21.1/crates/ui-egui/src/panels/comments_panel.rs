@@ -819,6 +819,10 @@ pub(crate) fn header_controls(ui: &mut egui::Ui, info: &DocInfo, view: &mut DocV
         }
         // Into the pages, for good once saved: apart from the list's other commands.
         ui.separator();
+        if ui.button(tl!("Flatten stamps only")).clicked() {
+            command = Some("comment.flattenStamps");
+            ui.close();
+        }
         if ui.button(tl!("Flatten comments")).clicked() {
             command = Some("comment.flatten");
             ui.close();

@@ -5,10 +5,8 @@ import com.tools123.epubreader.data.prefs.SiteTranslationPreference
 import com.tools123.epubreader.data.prefs.SiteTranslationMode
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.tools123.epubreader.R
-import com.tools123.epubreader.core.AppContainer
 import com.tools123.epubreader.core.UiText
 import com.tools123.epubreader.core.reason
 import com.tools123.epubreader.data.prefs.ApiConfig
@@ -26,7 +24,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -605,19 +602,5 @@ class BrowserViewModel(
 
     companion object {
         private val DISPLAY_MODES = setOf(WebTranslateConfig.DISPLAY_ORIGINAL, WebTranslateConfig.DISPLAY_TRANSLATION, WebTranslateConfig.DISPLAY_BILINGUAL)
-        fun factory(container: AppContainer, startInWeb: Boolean = false, taskProfile: String? = null): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T = BrowserViewModel(
-                    uiText = container.uiText,
-                    startInWeb = startInWeb,
-                    taskProfile = taskProfile,
-                    configProvider = { container.settings.apiConfig.first() },
-                    translator = container.webTranslator,
-                    translationAllowed = container.onlineAi::browserTranslationAllowed,
-                    navStore = container.settings,
-                    rememberWebPage = container.books::rememberWebPage,
-                ) as T
-            }
     }
 }

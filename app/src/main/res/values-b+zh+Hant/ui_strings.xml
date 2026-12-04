@@ -313,6 +313,8 @@
     <string name="shelf_clear_category">%1$s · 清除篩選</string>
     <string name="shelf_no_recent_type">最近 24 小時沒有新增的 %1$s 文件</string>
     <string name="shelf_shortcut_count">首頁快捷入口 · %1$d/4</string>
+    <string name="shelf_open_store">在 Google Play 開啟</string>
+    <string name="shelf_changelog">更新日誌</string>
     <string name="file_last_opened">上次打開 %1$s</string>
     <string name="file_added_date">添加於 %1$s</string>
     <string name="file_ai_actions">AI 總結 / 處理</string>
@@ -428,4 +430,7 @@
     <string name="ui_read_optimized">閱讀-適配螢幕</string>
     <string name="faq_roadmap_title">開發路線圖</string>
     <string name="faq_roadmap_body">1. Android 手機：改善 WordCraft、GridCraft 和 DeckCraft 的觸控操作，讓選取文字、編輯儲存格和移動投影片物件更順手。\n\n2. Android 平板：針對大螢幕和橫向畫面調整工具列與編輯面板，為文件保留更多空間。\n\n3. 文件工具與 AI：逐步擴充編輯與格式設定工具，讓 AI 能協助完成更多文件工作。\n\n4. 跨裝置同步：換一部裝置也能繼續閱讀或編輯同一份文件。</string>
+    <string name="ui_select_single">單選</string>
+    <string name="ui_select_multi">多選</string>
+    <string name="pdf_multi_select_hint">多選：拖曳可框選；使用右側捲軸捲動。</string>
 </resources>

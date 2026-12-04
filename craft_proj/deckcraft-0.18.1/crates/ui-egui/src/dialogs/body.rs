@@ -20,7 +20,7 @@ use super::theme_colors::theme_colors_dialog;
 use super::theme_fonts::theme_fonts_dialog;
 use super::trim::{seconds_text_to_ms, trim_seed};
 use super::zoom::zoom_dialog;
-use super::{Dialog, SlideApp, Tokens, Ui, Value, buttons, check, field, field_of, json, num, theme, vec2};
+use super::{ChartTarget, Dialog, SlideApp, Tokens, Ui, Value, buttons, check, field, field_of, json, num, theme, vec2};
 
 /// Returns true when the dialog should close.
 pub(super) fn body(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
@@ -54,6 +54,8 @@ pub(super) fn body(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
         "accessibility" => dlg_accessibility(app, ui, d),
         "language" => dlg_language(app, ui, d),
         "customShow" => dlg_custom_show(app, ui, d),
+        "pictureCrop" => dlg_crop(app, ui, d),
+        "chartOptions" => dlg_chart_options(app, ui, d),
         "chartData" => dlg_chart_data(app, ui, d),
         "trim" => dlg_trim(app, ui, d),
         "smartart" => dlg_smartart(app, ui, d),
@@ -826,6 +828,14 @@ fn dlg_export(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
                 });
             let _ = combo.response.labelled_by(field.id);
         });
+        let mut dpi = d.get("pdfDpi", "200");
+        ui.horizontal_wrapped(|ui| {
+            ui.label("DPI");
+            for value in ["144", "200", "300", "600"] {
+                ui.selectable_value(&mut dpi, value.into(), value);
+            }
+        });
+        d.fields.insert("pdfDpi".into(), dpi);
         let mut hidden = d.get("pdfHidden", "false") == "true";
         if ui.checkbox(&mut hidden, tr("Include hidden slides")).changed() {
             d.fields.insert("pdfHidden".into(), hidden.to_string());
@@ -853,7 +863,7 @@ fn dlg_export(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
             l if l.starts_with('h') => ("handouts", l[1..].parse().unwrap_or(6)),
             _ => ("slides", 0),
         };
-        json!({"layout": layout, "perPage": per, "includeHidden": d.get("pdfHidden", "false") == "true"})
+        json!({"layout": layout, "perPage": per, "dpi": num(d, "pdfDpi", 200.0), "includeHidden": d.get("pdfHidden", "false") == "true"})
     };
     let (ok, cancel) = buttons(ui, "Export");
     if ok {
@@ -1246,87 +1256,337 @@ fn dlg_custom_show(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
     ok || cancel
 }
 
-fn dlg_chart_data(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
-    let ch = app.session.active().and_then(|s| {
-        s.selected_shapes()
-            .into_iter()
-            .find_map(|x| if let deckcraft_model::ShapeKind::Chart(c) = &x.kind { Some(((**c).clone(), x.id)) } else { None })
+fn dlg_crop(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+    let Some(doc) = app.session.active() else { return true };
+    let Some((id, crop)) = doc.selected_shapes().into_iter().find_map(|shape| {
+        if let deckcraft_model::ShapeKind::Picture { fill } = &shape.kind { Some((shape.id.0, fill.crop)) } else { None }
+    }) else { return true };
+    let target = json!([doc.uid, doc.selection.slide, id]);
+    if d.params.is_null() { d.params = target.clone(); }
+    if d.params != target { return true; }
+    let mut values = crop;
+    for (i, key) in ["Left", "Top", "Right", "Bottom"].iter().enumerate() {
+        let entry = d.fields.entry((*key).into()).or_insert_with(|| (crop[i] * 100.0).to_string());
+        let mut percent = entry.parse::<f64>().unwrap_or(0.0);
+        ui.label(tr(key));
+        if ui.add(egui::Slider::new(&mut percent, -100.0..=95.0).suffix("%").clamping(egui::SliderClamping::Edits)).changed() {
+            *entry = percent.to_string();
+        }
+        values[i] = percent / 100.0;
+    }
+    ui.horizontal_wrapped(|ui| {
+        for (name, percent) in [("Reset Crop", 0), ("Crop 10% each side", 10), ("Crop 20% each side", 20)] {
+            if ui.button(tr(name)).clicked() {
+                for key in ["Left", "Top", "Right", "Bottom"] { d.fields.insert(key.into(), percent.to_string()); }
+            }
+        }
     });
-    let Some((c, id)) = ch else {
+    let (ok, cancel) = buttons(ui, "OK");
+    if ok && values != crop {
+        if values[0] + values[2] >= 1.0 || values[1] + values[3] >= 1.0 {
+            app.set_status(tr("Invalid crop area"));
+            return false;
+        }
+        return app.run("picture.crop", json!({"id":id, "left":values[0], "top":values[1], "right":values[2], "bottom":values[3]})).is_ok();
+    }
+    ok || cancel
+}
+
+fn dlg_chart_options(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+    let Some(doc) = app.session.active() else { return true };
+    let Some(shape) = doc.selected_shapes().into_iter().find(|s| matches!(&s.kind, deckcraft_model::ShapeKind::Chart(_))) else { return true };
+    let deckcraft_model::ShapeKind::Chart(chart) = &shape.kind else { return true };
+    let id = shape.id.0;
+    let target = json!([doc.uid, doc.selection.slide, id]);
+    if d.params.is_null() { d.params = target.clone(); }
+    if d.params != target { return true; }
+    let title = chart.title.as_deref().unwrap_or("");
+    field(ui, d, "Title", "title", title);
+    let legend = check(ui, d, "Legend", "legend", chart.legend.is_some());
+    let labels = check(ui, d, "Data Labels", "labels", chart.data_labels);
+    let grid = check(ui, d, "Gridlines", "grid", chart.gridlines);
+    let (ok, cancel) = buttons(ui, "OK");
+    if ok {
+        let mut changes = json!({});
+        let entered = d.get("title", title);
+        if entered != title { changes["title"] = if entered.is_empty() { Value::Null } else { json!(entered) }; }
+        if legend != chart.legend.is_some() { changes["legend"] = if legend { json!("r") } else { Value::Null }; }
+        if labels != chart.data_labels { changes["dataLabels"] = json!(labels); }
+        if grid != chart.gridlines { changes["gridlines"] = json!(grid); }
+        if changes != json!({}) {
+            changes["id"] = json!(id);
+            if app.run("chart.options", changes).is_err() { return false; }
+        }
+    }
+    ok || cancel
+}
+
+fn dlg_chart_data(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+    use deckcraft_model::chart::ChartType;
+    let selected = app.session.active().and_then(|st| {
+        let shape = if let Some(target) = d.chart_target {
+            if target.document != st.uid || target.slide != st.current_slide().map(|s| s.id) || target.tree != st.selection.target {
+                return None;
+            }
+            st.shape(target.shape)?
+        } else {
+            st.selection.shapes.iter().rev().filter_map(|id| st.shape(*id))
+                .find(|s| matches!(s.kind, deckcraft_model::ShapeKind::Chart(_)))?
+        };
+        let deckcraft_model::ShapeKind::Chart(chart) = &shape.kind else { return None };
+        let target = ChartTarget { document: st.uid, slide: st.current_slide().map(|s| s.id), tree: st.selection.target, shape: shape.id };
+        Some((target, chart.as_ref()))
+    });
+    let Some((target, c)) = selected else {
         ui.label(tr("Select a chart first."));
         let (ok, cancel) = buttons(ui, "Close");
         return ok || cancel;
     };
-    if !crate::mobile::narrow(ui.ctx()) { ui.label(tr("Edit the data: first row = series names, first column = categories.")); }
-    let mut grid: Vec<Vec<String>> = d.params.get("grid").and_then(|g| serde_json::from_value(g.clone()).ok()).unwrap_or_else(|| {
-        let mut g = vec![std::iter::once(String::new()).chain(c.series.iter().map(|s| s.name.clone())).collect::<Vec<_>>()];
-        for (i, cat) in c.categories.iter().enumerate() {
-            let mut row = vec![cat.clone()];
-            for s in &c.series {
-                row.push(s.values.get(i).copied().flatten().map(|v| v.to_string()).unwrap_or_default());
-            }
-            g.push(row);
+    d.chart_target = Some(target);
+    let stride = match c.kind { ChartType::Scatter => 2, ChartType::Bubble => 3, _ => 1 };
+    let locked = c.has_source_workbook();
+    if locked { ui.label(tr("Edit this chart in its source workbook.")); }
+    let draft: Option<Vec<Vec<String>>> = d.params.get_mut("grid").and_then(|g| serde_json::from_value(g.take()).ok());
+    let mut grid = draft.filter(|rows| rows.first().is_some_and(|header| {
+        !header.is_empty() && (header.len() - 1) % stride == 0 && rows.iter().all(|r| r.len() == header.len())
+    })).unwrap_or_else(|| {
+        let mut header = vec![String::new()];
+        for s in &c.series {
+            header.push(s.name.clone());
+            header.resize(header.len() + stride - 1, String::new());
         }
-        g
+        let mut rows = vec![header];
+        let numeric_len = c.series.iter().map(|s| s.values.len().max(if stride > 1 { s.x_values.len() } else { 0 })
+            .max(if stride == 3 { s.sizes.len() } else { 0 })).max().unwrap_or(0);
+        let row_count = if stride == 1 { c.categories.len().max(numeric_len) } else { numeric_len };
+        for i in 0..row_count {
+            let mut row = vec![c.categories.get(i).cloned().unwrap_or_default()];
+            for s in &c.series {
+                let value = |numbers: &[Option<f64>]| numbers.get(i).copied().flatten().map(|v| v.to_string()).unwrap_or_default();
+                if stride > 1 {
+                    row.push(if s.x_values.is_empty() && i < s.values.len() { (i + 1).to_string() } else { value(&s.x_values) });
+                }
+                row.push(value(&s.values));
+                if stride == 3 {
+                    row.push(if s.sizes.is_empty() && i < s.values.len() { "1".to_owned() } else { value(&s.sizes) });
+                }
+            }
+            rows.push(row);
+        }
+        rows
     });
+    let label_for = |names: &[String], col: usize, header: bool| {
+        if col == 0 { return tr("Category name").to_owned(); }
+        let series = (col - 1) / stride;
+        let axis = (col - 1) % stride;
+        let name = names.get(1 + series * stride).filter(|n| !n.is_empty());
+        let fallback = format!("{} {}",tr("Series"),series + 1);
+        if header || stride == 1 { return if header { fallback } else { name.cloned().unwrap_or(fallback) }; }
+        format!("{} · {}", name.unwrap_or(&fallback), ["X", "Y", tr("Size")][axis])
+    };
     let phone = crate::mobile::narrow(ui.ctx());
 
     let mut row_index = d.fields.get("chart_row").and_then(|value| value.parse::<usize>().ok()).unwrap_or(0)
         .min(grid.len().saturating_sub(1));
-    if phone && !grid.is_empty() {
+    let mut draw_inputs = |ui: &mut Ui| {
+        if phone && !grid.is_empty() {
+            ui.horizontal(|ui| {
+                if ui.add_enabled(row_index > 0, egui::Button::new("‹").min_size(vec2(44.0,44.0))).clicked() { row_index -= 1; }
+                let name = if row_index == 0 { tr("Series names").to_owned() }
+                    else { format!("{} {}/{}", if stride == 1 { tr("Category") } else { tr("Row") }, row_index, grid.len() - 1) };
+                ui.strong(name);
+                if ui.add_enabled(row_index + 1 < grid.len(), egui::Button::new("›").min_size(vec2(44.0,44.0))).clicked() { row_index += 1; }
+            });
+            let names = grid.first().cloned().unwrap_or_default();
+            crate::mobile::group(ui, tr("Data"), |ui| {
+                if let Some(row) = grid.get_mut(row_index) {
+                    for (col, cell) in row.iter_mut().enumerate() {
+                        if col == 0 && (row_index == 0 || stride > 1) { continue; }
+                        if row_index == 0 && (col - 1) % stride != 0 { continue; }
+                        let title = label_for(&names, col, row_index == 0);
+                        let label = ui.label(title);
+                        ui.add_enabled(!locked, egui::TextEdit::singleline(cell).id_salt(("chart-point",row_index,col)).desired_width(ui.available_width())).labelled_by(label.id);
+                    }
+                }
+            });
+        } else {
+            egui::Grid::new("chartdata").striped(true).show(ui, |ui| {
+                let names = grid.first().cloned().unwrap_or_default();
+                for (i, row) in grid.iter_mut().enumerate() {
+                    for (col, cell) in row.iter_mut().enumerate() {
+                        if stride > 1 && col == 0 { continue; }
+                        if i == 0 && (col == 0 || (col - 1) % stride != 0) {
+                            ui.label(if col == 0 { String::new() } else { label_for(&names, col, false) });
+                            continue;
+                        }
+                        ui.vertical(|ui| {
+                            if i == 0 && stride > 1 { ui.label("X"); }
+                            ui.add_enabled(!locked, egui::TextEdit::singleline(cell).hint_text(tr("Chart cell")).desired_width(70.0));
+                        });
+                    }
+                    ui.end_row();
+                }
+            });
+        }
         ui.horizontal(|ui| {
-            if ui.add_enabled(row_index > 0, egui::Button::new("‹").min_size(vec2(44.0,44.0))).clicked() { row_index -= 1; }
-            let name = if row_index == 0 { tr("Series names").to_owned() }
-                else { format!("{} {}/{}", tr("Category"), row_index, grid.len() - 1) };
-            ui.strong(name);
-            if ui.add_enabled(row_index + 1 < grid.len(), egui::Button::new("›").min_size(vec2(44.0,44.0))).clicked() { row_index += 1; }
-        });
-        let names = grid.first().cloned().unwrap_or_default();
-        crate::mobile::group(ui, tr("Data"), |ui| {
-            if let Some(row) = grid.get_mut(row_index) {
-                for (col, cell) in row.iter_mut().enumerate() {
-                    if row_index == 0 && col == 0 { continue; }
-                    let title = if col == 0 { tr("Category name").to_owned() }
-                        else if row_index == 0 || names.get(col).is_none_or(|n| n.is_empty()) {format!("{} {}",tr("Series"),col)}
-                        else {names[col].clone()};
-                    let label = ui.label(title);
-                    ui.add(egui::TextEdit::singleline(cell).id_salt(("chart-point",row_index,col)).desired_width(ui.available_width())).labelled_by(label.id);
+            if ui.add_enabled(!locked, egui::Button::new(tr("+ Row"))).clicked() {
+                let n = grid.first().map(Vec::len).unwrap_or(2);
+                grid.push(vec![String::new(); n]);
+                row_index = grid.len() - 1;
+            }
+            if ui.add_enabled(!locked, egui::Button::new(tr("+ Series"))).clicked() {
+                row_index = 0;
+                for r in grid.iter_mut() {
+                    r.resize(r.len() + stride, String::new());
                 }
             }
         });
+    };
+    let error = d.fields.get("chart_error");
+    let action_label = if locked { "Close" } else { "OK" };
+    let (ok, cancel) = if phone {
+        ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
+            let actions = buttons(ui, action_label);
+            if let Some(error) = error { ui.colored_label(ui.visuals().error_fg_color, error); }
+            egui::ScrollArea::vertical().id_salt("chart-fields").auto_shrink([false, false]).show(ui, |ui| {
+                ui.with_layout(egui::Layout::top_down(egui::Align::Min), draw_inputs);
+            });
+            actions
+        }).inner
     } else {
-    egui::Grid::new("chartdata").striped(true).show(ui, |ui| {
-        for row in grid.iter_mut() {
-            for cell in row.iter_mut() {
-                ui.add(egui::TextEdit::singleline(cell).hint_text(tr("Chart cell")).desired_width(70.0));
-            }
-            ui.end_row();
-        }
-    });
-    }
-    ui.horizontal(|ui| {
-        if ui.button(tr("+ Row")).clicked() {
-            let n = grid.first().map(Vec::len).unwrap_or(2);
-            grid.push(vec![String::new(); n]);
-            row_index = grid.len() - 1;
-        }
-        if ui.button(tr("+ Series")).clicked() {
-            row_index = 0;
-            for r in grid.iter_mut() {
-                r.push(String::new());
-            }
-        }
-    });
+        draw_inputs(ui);
+        if let Some(error) = error { ui.colored_label(ui.visuals().error_fg_color, error); }
+        buttons(ui, action_label)
+    };
     if phone { d.fields.insert("chart_row".into(), row_index.to_string()); }
-    d.params = json!({"grid": grid});
-    let (ok, cancel) = buttons(ui, "OK");
-    if ok {
-        let names: Vec<String> = grid.first().map(|r| r.iter().skip(1).cloned().collect()).unwrap_or_default();
-        let cats: Vec<String> = grid.iter().skip(1).map(|r| r.first().cloned().unwrap_or_default()).collect();
-        let series: Vec<Value> = names.iter().enumerate().map(|(k, n)| json!({"name": n, "values": grid.iter().skip(1).map(|r| r.get(k + 1).and_then(|v| v.trim().parse::<f64>().ok())).collect::<Vec<_>>()})).collect();
-        run(app, "chart.data", json!({"id": id.0, "categories": cats, "series": series}));
+    d.params = json!({"grid":grid});
+    if !ok || locked { return ok || cancel; }
+    let mut series = Vec::new();
+    let mut changed = false;
+    let headers = &grid[0];
+    for (k, col) in (1..headers.len()).step_by(stride).enumerate() {
+        let mut entry = json!({"name":headers[col]});
+        let old = c.series.get(k);
+        changed |= old.is_none_or(|s| s.name != headers[col]);
+        let axes: &[&str] = match stride { 2 => &["xValues","values"], 3 => &["xValues","values","sizes"], _ => &["values"] };
+        for (offset, key) in axes.iter().enumerate() {
+            let old_len = old.map_or(0, |s| match *key { "xValues" => s.x_values.len(), "sizes" => s.sizes.len(), _ => s.values.len() });
+            let mut points = Vec::new();
+            for (i, row) in grid.iter().enumerate().skip(1) {
+                let text = row[col + offset].trim();
+                let point = if text.is_empty() { None } else if let Some(n) = text.parse::<f64>().ok().filter(|n| n.is_finite()) {
+                    Some(n)
+                } else {
+                    d.fields.insert("chart_error".into(), format!("{} · {} {} · {}", label_for(headers,col + offset,false),tr("Row"),i,tr("Enter a valid number.")));
+                    d.fields.insert("chart_row".into(), i.to_string());
+                    return false;
+                };
+                points.push(point);
+            }
+            let implicit = old_len == 0 && *key != "values";
+            let visible_len = if implicit { old.map_or(0, |s| s.values.len()) } else { old_len };
+            while points.len() > visible_len && points.last() == Some(&None) { points.pop(); }
+            if implicit && points.len() == visible_len && points.iter().enumerate().all(|(i, value)|
+                *value == Some(if *key == "xValues" { (i + 1) as f64 } else { 1.0 })) {
+                continue;
+            }
+            changed |= old.is_none_or(|s| match *key { "xValues" => s.x_values != points, "sizes" => s.sizes != points, _ => s.values != points });
+            entry[*key] = json!(points);
+        }
+        series.push(entry);
     }
-    ok || cancel
+    let mut args = json!({"id":target.shape.0,"series":series});
+    if stride == 1 {
+        let mut cats: Vec<_> = grid.iter().skip(1).map(|r| &r[0]).collect();
+        while cats.len() > c.categories.len() && cats.last().is_some_and(|v|v.is_empty()) { cats.pop(); }
+        changed |= !cats.iter().copied().eq(c.categories.iter());
+        args["categories"] = json!(cats);
+    }
+    if !changed { return true; }
+    match app.run("chart.data", args) {
+        Ok(_) => true,
+        Err(err) => { d.fields.insert("chart_error".into(), err); false }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn mobile_chart_dialog_keeps_invalid_draft_until_corrected() {
+    use egui_kittest::{Harness, kittest::Queryable};
+    let mut session = deckcraft_engine::Session::with_new();
+    session.execute("insert.chart", &json!({"type":"column","categories":["A"],"series":[{"name":"Revenue","values":[25]}]})).unwrap();
+    let app = SlideApp::new(session, crate::Services::default());
+    let mut harness = Harness::builder().with_size(egui::vec2(390.0, 800.0)).build_ui_state(
+        |ui, (app, d, closed): &mut (SlideApp, Dialog, bool)| { *closed = dlg_chart_data(app, ui, d); },
+        (app, Dialog::new("chartData"), false),
+    );
+    harness.run_steps(2);
+    harness.state_mut().1.params["grid"][1][1] = json!("bad entry");
+    harness.get_by_label("OK").click();
+    harness.run_steps(2);
+    let (_, draft, _) = harness.state();
+    assert_eq!(draft.params["grid"][1][1], "bad entry");
+    assert!(draft.fields.contains_key("chart_error"));
+    assert_eq!(draft.fields.get("chart_row").map(String::as_str), Some("1"));
+    let values = |app: &SlideApp| {
+        let st = app.session.active().unwrap();
+        let deckcraft_model::ShapeKind::Chart(chart) = &st.shape(st.selection.shapes[0]).unwrap().kind else { panic!("chart expected") };
+        chart.series[0].values.clone()
+    };
+    assert_eq!(values(&harness.state().0), [Some(25.)]);
+    harness.state_mut().1.params["grid"][1][1] = json!("85");
+    harness.get_by_label("OK").click();
+    harness.run_steps(2);
+    assert_eq!(values(&harness.state().0), [Some(85.)]);
+}
+
+#[cfg(test)]
+#[test]
+fn mobile_chart_dialog_scroll_keeps_selection_and_visible_actions_above_keyboard() {
+    use egui_kittest::{Harness, kittest::Queryable};
+    let mut session = deckcraft_engine::Session::with_new();
+    session.execute("slide.new", &json!({})).unwrap();
+    session.execute("insert.chart", &json!({"type":"column"})).unwrap();
+    let mut app = SlideApp::new(session, crate::Services::default());
+    let selection = app.session.active().unwrap().selection.shapes.clone();
+    assert!(!selection.is_empty());
+    app.phone_visible_height = Some(420.);
+    app.dialog = Some(Dialog::new("chartData"));
+    let mut h = Harness::builder().with_size(vec2(390., 800.)).build_ui_state(|ui, app: &mut SlideApp| {
+        app.logic(ui.ctx());
+        app.ui(ui);
+    }, app);
+    h.run_steps(4);
+    h.state_mut().dialog.as_mut().unwrap().params["grid"][1][1] = json!("12x");
+    let ok = h.get_by_label("OK");
+    assert!(ok.rect().max.y <= 420., "confirmation must be above the keyboard: {:?}", ok.rect());
+    ok.click();
+    h.run_steps(3);
+    let d = h.state().dialog.as_ref().unwrap();
+    let error = &d.fields["chart_error"];
+    assert!(h.get_by_label(error.as_str()).rect().max.y < 420.);
+    assert_eq!(d.params["grid"][1][1], "12x");
+    // In the two-page report, a downward swipe on a form covering the top canvas margin
+    // used to switch back to slide 1 and detach the chart from its editor.
+    let area = h.state().canvas_rect.unwrap();
+    let slide = h.state().slide_rect.unwrap();
+    let start = egui::pos2(area.center().x, (area.top() + slide.top()) * 0.5);
+    assert!(area.contains(start) && !slide.contains(start));
+    for (phase, dy) in [(egui::TouchPhase::Start, 0.), (egui::TouchPhase::Move, 75.), (egui::TouchPhase::End, 95.)] {
+        h.event(egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(1), phase, pos: start + vec2(0.,dy), force: None });
+        h.run_steps(1);
+    }
+    assert_eq!(h.state().session.active().unwrap().selection.shapes, selection);
+    // Clearing the live selection through another UI update must not redirect a pending edit.
+    h.state_mut().session.select(|_, sel| sel.shapes.clear()).unwrap();
+    h.state_mut().dialog.as_mut().unwrap().params["grid"][1][1] = json!("12.5");
+    h.run_steps(2);
+    h.get_by_label("OK").click();
+    h.run_steps(3);
+    assert!(h.state().dialog.is_none());
+    let st = h.state().session.active().unwrap();
+    let deckcraft_model::ShapeKind::Chart(chart) = &st.shape(selection[0]).unwrap().kind else { panic!("chart expected") };
+    assert_eq!(chart.series[0].values[0], Some(12.5));
 }
 
 fn dlg_trim(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
@@ -1340,25 +1600,25 @@ fn dlg_trim(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
     field(ui, d, "End trim (s):", "end", &seed.end);
     field(ui, d, "Fade in (s):", "fin", &seed.fade_in);
     field(ui, d, "Fade out (s):", "fout", &seed.fade_out);
-    let valid = ["start", "end", "fin", "fout"].iter().all(|key| {
-        d.fields.get(*key).is_some_and(|s| s.trim().parse::<f64>().is_ok_and(|n|
-            n.is_finite() && n >= 0.0 && n * 1000.0 <= u32::MAX as f64))
-    });
+    let mut changes = json!({});
+    let mut valid = true;
+    for (field, key, initial) in [
+        ("start","trimStart",&seed.start), ("end","trimEnd",&seed.end),
+        ("fin","fadeIn",&seed.fade_in), ("fout","fadeOut",&seed.fade_out)
+    ] {
+        let text = d.fields[field].trim();
+        if text == initial { continue; }
+        if text.parse::<f64>().is_ok_and(|n| n.is_finite() && n >= 0.0 && n * 1000.0 <= u32::MAX as f64) {
+            changes[key] = json!(seconds_text_to_ms(text));
+        } else { valid = false; }
+    }
     if !valid { ui.label(tr("Enter a non-negative number of seconds.")); }
+    if [&seed.start, &seed.end, &seed.fade_in, &seed.fade_out].iter().any(|s| s.is_empty()) {
+        ui.weak(tr("Leave mixed values blank to keep each clip’s settings."));
+    }
     let (ok, cancel) = buttons(ui, "OK");
     if ok && !valid { return false; }
-    if ok {
-        run(
-            app,
-            "media.options",
-            json!({
-                "trimStart": seconds_text_to_ms(&d.get("start", &seed.start)),
-                "trimEnd": seconds_text_to_ms(&d.get("end", &seed.end)),
-                "fadeIn": seconds_text_to_ms(&d.get("fin", &seed.fade_in)),
-                "fadeOut": seconds_text_to_ms(&d.get("fout", &seed.fade_out)),
-            }),
-        );
-    }
+    if ok && changes != json!({}) { return app.run("media.options", changes).is_ok(); }
     ok || cancel
 }
 

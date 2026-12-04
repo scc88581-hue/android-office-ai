@@ -4,6 +4,31 @@ use super::{
 };
 
 impl Session {
+    pub fn prepare_disk_save(&self, id: DocId) -> Result<super::PreparedSave, EditError> {
+        let doc = self.get(id).ok_or(EditError::NoDocument)?;
+        Ok(super::PreparedSave {
+            doc: id, generation: doc.edit_generation(), bytes: self.save_bytes(id)?,
+            keys: doc.editor.as_ref().map(|editor| editor.keys.clone()),
+        })
+    }
+
+    pub fn finish_disk_save(&mut self, saved: super::PreparedSave) -> Result<(), EditError> {
+        let doc = self.doc_mut(saved.doc)?;
+        if doc.edit_generation() == saved.generation {
+            return self.mark_saved(saved.doc, saved.bytes, None);
+        }
+        // Keep the live graph, password, undo and redo stacks. Future incremental
+        // saves and Revert must use the bytes/password actually written to disk.
+        if let (Some(editor), Some(keys)) = (doc.editor.as_mut(), saved.keys) {
+            editor.saved = saved.bytes;
+            editor.saved_keys = keys;
+            editor.unsaved_file = false;
+        }
+        Self::sync_dirty(doc);
+        doc.generation += 1;
+        Ok(())
+    }
+
     /// The bytes to write for Save: an incremental update of the file as opened/last saved,
     /// with `/ModDate` stamped. Call `mark_saved` after writing them successfully.
     ///

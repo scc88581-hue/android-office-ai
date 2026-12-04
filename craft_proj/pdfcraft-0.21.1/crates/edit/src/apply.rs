@@ -59,7 +59,7 @@ fn add_header_footer_in_place(doc: &mut Document, pages: &[usize], hf: &HeaderFo
     }
     // The same goes for Bates numbers: the last selected page must still fit in a u64.
     let bates_start = hf.bates_start_number();
-    let kind = if bates_start.is_some() { MarkKind::Bates } else { MarkKind::HeaderFooter };
+    let kind = if hf.bates_group.unwrap_or(bates_start.is_some()) { MarkKind::Bates } else { MarkKind::HeaderFooter };
     let bates0 = bates_start.unwrap_or(1);
     if bates0.checked_add(pages.len().saturating_sub(1) as u64).is_none() {
         return Err(EditError::Invalid(format!(
@@ -203,7 +203,7 @@ fn add_watermark_in_place(doc: &mut Document, pages: &[usize], wm: &Watermark, r
         if let Some(src) = &wm.source {
             let mut content = begin(MarkKind::Watermark, "Watermark", page.view_matrix(doc));
             content.push_str(&format!("/PCGS{} gs\n", (opacity * 100.0).round() as i64));
-            content.push_str(&picture(src, (w, h), wm.scale, wm.rotation, wm.offset));
+            content.push_str(&picture(src, (w, h), wm.scale, wm.rotation, wm.picture_offset((w, h), src.size)));
             content.push_str(END);
             add_resources(doc, &page, Some(opacity), None)?;
             add_picture_resource(doc, &page_list(doc)[i].clone(), src)?;

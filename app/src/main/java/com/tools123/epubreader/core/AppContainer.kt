@@ -30,7 +30,6 @@ import com.tools123.epubreader.data.repo.TranslationExporter
 import com.tools123.epubreader.data.repo.EngineTranslator
 import com.tools123.epubreader.data.repo.TranslationRepository
 import com.tools123.epubreader.data.speech.SpeechHub
-import com.tools123.epubreader.data.web.WebTextTranslator
 import java.io.File
 
 class AppContainer(context: Context) {
@@ -70,7 +69,6 @@ class AppContainer(context: Context) {
     val search = SearchRepository(db.chapterDao(), com.tools123.epubreader.data.repo.PdfSearchSource(appContext, books), uiText)
     val webTranslationCache = com.tools123.epubreader.data.web.WebTranslationCache(File(appContext.filesDir, "web-translations"))
     val translationCacheStore = com.tools123.epubreader.data.repo.TranslationCacheStore(webTranslationCache, db)
-    val webTranslator = WebTextTranslator(offlineTranslation, cache = webTranslationCache)
     val stats = StatsRepository(
         db.readingSessionDao(),
         db.bookDao(),

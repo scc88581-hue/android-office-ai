@@ -338,10 +338,6 @@ impl Session {
         let keys = keys_after(&edit).unwrap_or_else(|| editor.keys.clone());
         let previous_keys = std::mem::replace(&mut editor.keys, keys);
         editor.undo.push((label, previous, previous_keys, scope));
-        if editor.undo.len() > MAX_UNDO {
-            editor.undo.remove(0);
-        }
-        editor.redo.clear();
         Self::adopt_keys(doc);
         let refreshed = guard(|| if scope == Scope::Content { Self::refresh_content(doc, Some(&edit)) } else { Self::refresh_scoped(doc, scope) })
             .unwrap_or_else(|m| Err(EditError::Reopen(m)));
@@ -359,6 +355,24 @@ impl Session {
                 Self::show_released(doc);
             }
             return Err(e);
+        }
+        // A failed display refresh is rolled back. Only a committed edit starts a new history branch.
+        if let Some(editor) = doc.editor.as_mut() {
+            editor.redo.clear();
+            let mut keep = editor.undo.len().min(MAX_UNDO);
+            if cfg!(target_arch = "wasm32") {
+                // Snapshots usually share a backing buffer. Count each historical revision once,
+                // excluding the two buffers the live editor already owns independently of undo.
+                let mut bases = std::collections::HashSet::from([Arc::as_ptr(editor.cos.bytes()), Arc::as_ptr(&editor.saved)]);
+                let mut bytes = 0usize;
+                for (i, (_, state, _, _)) in editor.undo.iter().rev().take(keep).enumerate() {
+                    if bases.insert(Arc::as_ptr(state.bytes())) {
+                        bytes = bytes.saturating_add(state.bytes().capacity());
+                    }
+                    if i > 0 && bytes > 64 * 1024 * 1024 { keep = i; break; }
+                }
+            }
+            editor.undo.drain(..editor.undo.len() - keep);
         }
         doc.dirty = true;
         if let Ok(mut runtime) = doc.js_runtime.lock() {

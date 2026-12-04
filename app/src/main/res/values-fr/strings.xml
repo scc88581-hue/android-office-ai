@@ -632,7 +632,7 @@
     <string name="format_zip">ZIP</string>
     <string name="trash_category_files">Fichiers</string>
     <string name="trash_category_translations">Traductions</string>
-    <string name="translation_cache_hint">Les traductions enregistrées de sites Web et de livres restent disponibles pour être réutilisées et n\'expirent jamais automatiquement. Supprimez-les ici lorsque vous n\'en avez plus besoin.</string>
+    <string name="translation_cache_hint">Les traductions restent ici jusqu’à leur suppression. Vous pouvez effacer toutes les traductions d’une source ou choisir des entrées individuelles.</string>
     <string name="translation_cache_count">%1$d entrées · %2$s</string>
     <string name="translation_cache_clear_all">Effacer tout</string>
     <string name="translation_cache_clear_day">Jour clair</string>
@@ -892,4 +892,5 @@
     <string name="pdf_ocr_empty_page">Aucun texte reconnu sur cette page.</string>
     <string name="office_finish_input_before_tools">Terminez la saisie ou fermez la boîte de dialogue pour ouvrir les outils.</string>
     <string name="edit_original_colors">Pendant la modification, les couleurs d’origine du document permettent de voir le rendu des changements.</string>
+    <string name="external_web_link_unavailable">Aucune application ne peut ouvrir ce lien.</string>
 </resources>

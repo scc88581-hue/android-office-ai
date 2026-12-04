@@ -22,7 +22,7 @@ use cross_refs::cross_ref;
 pub use cross_refs::{caption_labels, ref_targets};
 #[cfg(test)]
 use generated::ENTRY_STYLE;
-pub(crate) use generated::generated_list;
+pub(crate) use generated::{generated_list, update_figures};
 use generated::table_of_figures;
 pub use generated::{figures_instr, update_generated};
 pub use render::{cite, entry};

@@ -96,6 +96,9 @@ pub(super) fn phone_context_bar(app: &mut WordApp, ui: &mut Ui) {
                         if tap(ui, "Page Number") {
                             run(app, "insert.pageNumber", json!({"position":"current"}));
                         }
+                        if tap(ui, "Link to Previous") {
+                            request_confirmation(app, "layout.linkToPrevious", tl!("Use the previous section’s content for this header or footer?").to_owned());
+                        }
                         if tap(ui, if kind == PartKind::Header { "Remove Header" } else { "Remove Footer" }) {
                             let (cmd, message) = if kind == PartKind::Header { ("insert.removeHeader", "Remove all headers?") } else { ("insert.removeFooter", "Remove all footers?") };
                             request_confirmation(app,cmd,tl!(message).to_owned());

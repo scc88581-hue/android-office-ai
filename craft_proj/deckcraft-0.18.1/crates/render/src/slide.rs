@@ -1,7 +1,7 @@
 use super::opts::{RenderOpts, SlideFields};
 use super::raster::{Image, MAX_SIDE};
 use super::renderer::{Frame, RENDERER, Renderer};
-use super::{Affine, Ctx, PathMorph, Presentation, Rect, RenderContext, Shape, ShapeId, Slide, TextMorph, resolve};
+use super::{Affine, Ctx, PathMorph, PlacedText, Presentation, Rect, RenderContext, Shape, ShapeId, Slide, TextMorph, resolve};
 
 static PANICS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -103,8 +103,22 @@ pub enum SlidePart {
 /// Render one part of slide `index` (transitions that move the contents over the backgrounds).
 /// A panic inside the renderer becomes a transparent image (logged), never a crash.
 pub fn render_slide_part(pres: &Presentation, index: usize, part: SlidePart, opts: &RenderOpts) -> Image {
+    render_slide_part_with_chart_labels(pres, index, part, opts, None)
+}
+
+/// Render a slide part, optionally returning the labels painted by its charts in slide coordinates.
+/// Labels from a failed render are discarded along with that raster.
+pub fn render_slide_part_with_chart_labels(
+    pres: &Presentation, index: usize, part: SlidePart, opts: &RenderOpts, labels: Option<&mut Vec<PlacedText>>,
+) -> Image {
     let Some(slide) = pres.slides.get(index) else { return Image::default() };
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| RENDERER.with(|r| r.borrow_mut().slide_part(pres, slide, index, part, opts)))) {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| RENDERER.with(|r| {
+        let mut r = r.borrow_mut();
+        r.chart_labels = labels.as_ref().map(|_| Vec::new());
+        let img = r.slide_part(pres, slide, index, part, opts);
+        if let (Some(dest), Some(mut batch)) = (labels, r.chart_labels.take()) { dest.append(&mut batch); }
+        img
+    }))) {
         Ok(img) => img,
         Err(_) => {
             log::error!("rendering part of slide {index} panicked; showing nothing");

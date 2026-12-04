@@ -104,22 +104,17 @@ pub(super) fn mouse(app: &mut WordApp, ui: &Ui, resp: &egui::Response, rects: &[
             let story = app.session.sel.focus.story;
             let header = (app.session.view.mode == wordcraft_layout::ViewMode::Print && !app.session.view.read_mode)
                 .then(|| {
-                    let pg = layout.pages.get(page)?;
                     let page_rect = rects.get(page)?;
                     if !page_rect.contains(p) { return None; }
-                    let sc = super::page_screen_scale(*page_rect, pg, scale);
                     let zone = layout.header_footer_zone(page, y)?;
-                    match layout.story_at(page, x, y) {
-                        Some(hit) if zone.0 == Some(hit) => Some(zone),
-                        Some(_) => None,
-                        None => {
-                            // A deliberate edge tap can enter an empty header/footer. An actual
-                            // story above always wins, including text boxes in a page margin.
-                            let band = crate::phone_pointer::TARGET / sc.max(0.01);
-                            (y <= band || y >= pg.h - band).then_some(zone)
-                        }
-                    }
+                    // Touch edits an existing story at its text. Creating a header or footer
+                    // is an explicit Insert action, never a side effect of tapping a page edge.
+                    zone.0.filter(|story| layout.story_at(page, x, y) == Some(*story)).map(|_| zone)
                 }).flatten();
+            if header.is_none() && story == StoryRef::Body && layout.header_footer_zone(page, y).is_some()
+                && layout.story_at(page, x, y).is_none() {
+                return;
+            }
             if enters_header_footer(app, story, header) && let Some((_, top)) = header {
                 let _ = app.run(if top { "insert.editHeader" } else { "insert.editFooter" }, json!({"page": page}));
             }

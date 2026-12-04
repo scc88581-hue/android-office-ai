@@ -123,11 +123,12 @@ class BookImporter(
             val sourceFile = if (incoming == file && indexable) file else LibrarySources.publish(context, incoming, if (incoming == file) displayName else MediaIndex.documentTitle(displayName) + "." + format.storageExtension)
             onCopy(sourceFile.length(), sourceFile.length())
             onProgress(0.3f)
+            val title = MediaIndex.documentTitle(if (incoming == file && !indexable) sourceFile.name else displayName)
             return when (format) {
                 BookFormat.EPUB -> importEpub(bookId, bookDir, sourceFile, onProgress = onProgress)
                 BookFormat.MOBI, BookFormat.AZW3 -> importKindle(bookId, bookDir, sourceFile, format, onProgress)
-                BookFormat.PDF -> importPdf(bookId, bookDir, sourceFile, format, MediaIndex.documentTitle(displayName), onProgress)
-                else -> importDocument(bookId, bookDir, sourceFile, format, MediaIndex.documentTitle(displayName), onProgress)
+                BookFormat.PDF -> importPdf(bookId, bookDir, sourceFile, format, title, onProgress)
+                else -> importDocument(bookId, bookDir, sourceFile, format, title, onProgress)
             }
         } catch (e: Throwable) {
             runCatching { bookDir.deleteRecursively() }

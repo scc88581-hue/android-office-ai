@@ -18,10 +18,15 @@
     <string name="remote_pdf_save">บันทึก PDF ที่ผ่าน OCR</string>
     <string name="pdf_upload_confirming">กำลังรอการยืนยันจากเซิร์ฟเวอร์</string>
     <string name="pdf_upload_timeout">อัปโหลดหมดเวลา ลองอีกครั้งเพื่อตรวจสอบว่าเซิร์ฟเวอร์ได้รับ PDF แล้วหรือยัง</string>
-    <string name="pdf_comfort_reading">อ่านสบาย (EPUB)</string>
+    <string name="pdf_comfort_reading">อ่าน PDF นี้ในรูปแบบ EPUB</string>
     <string name="pdf_crop_width_locked">ล็อกความกว้างแล้ว ใช้สองนิ้วซูมเพื่อปรับได้อีกครั้ง</string>
     <string name="pdf_restore_width">คืนค่าความกว้างหน้า</string>
     <string name="ocr_layout_hint">เหมาะกับตัวพิมพ์ภาษาจีนและอังกฤษที่ชัดเจนแบบแนวนอนคอลัมน์เดียว ข้อความแนวตั้ง ลายมือ ตาราง และหลายคอลัมน์อาจอ่านตัวอักษรหรือลำดับผิด</string>
     <string name="pdf_previous_export">ใช้ไฟล์ที่เคยส่งออกนี้ไหม</string>
     <string name="pdf_dark_scan">โหมดมืด + กลับสีหน้าสแกน</string>
+    <string name="craft_save_exit">บันทึกแล้วออก</string>
+    <string name="craft_discard_exit">ออกโดยไม่บันทึก</string>
+    <string name="pdf_show_controls_hint">แตะหน้าเพื่อแสดงแถบเครื่องมือ</string>
+    <string name="craft_edit_beta">%1$s (เบต้า)</string>
+    <string name="pdf_restored_content_save_copy">การเลิกทำกู้คืนเนื้อหาที่ปกปิดไว้ โปรดบันทึกเป็นสำเนาแยกต่างหาก</string>
 </resources>

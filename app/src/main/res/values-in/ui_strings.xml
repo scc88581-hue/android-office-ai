@@ -313,6 +313,8 @@
     <string name="shelf_clear_category">yang baru ditambahkan %1$s · Hapus filter</string>
     <string name="shelf_no_recent_type">Tidak ada %1$s file yang ditambahkan dalam 24 jam terakhir</string>
     <string name="shelf_shortcut_count">Pintasan beranda · %1$d/4</string>
+    <string name="shelf_open_store">Buka di Google Play</string>
+    <string name="shelf_changelog">Catatan perubahan</string>
     <string name="file_last_opened">Terakhir dibuka %1$s</string>
     <string name="file_added_date">Ditambahkan %1$s</string>
     <string name="file_ai_actions">Ringkasan AI / Tindakan</string>
@@ -427,4 +429,8 @@
     <string name="ui_read_optimized">Baca · Sesuaikan layar</string>
     <string name="faq_roadmap_title">Rencana pengembangan</string>
     <string name="faq_roadmap_body">1. Ponsel Android: Menyempurnakan kontrol sentuh di WordCraft, GridCraft, dan DeckCraft agar lebih mudah memilih teks, mengedit sel, dan memindahkan objek pada slide.\n\n2. Tablet Android: Menyesuaikan bilah alat dan panel pengeditan untuk layar besar dan orientasi lanskap agar tersedia lebih banyak ruang untuk dokumen.\n\n3. Alat dokumen dan AI: Menambah alat pengeditan dan pemformatan serta memperluas bantuan AI untuk lebih banyak pekerjaan dokumen.\n\n4. Sinkronisasi antarperangkat: Melanjutkan membaca atau mengedit dokumen yang sama di perangkat lain.</string>
+    <string name="ui_select_single">Tunggal</string>
+    <string name="ui_select_multi">Ganda</string>
+    <string name="pdf_select_mode">Pilih</string>
+    <string name="pdf_multi_select_hint">Pilih banyak: seret untuk menggambar kotak; gulir dengan bilah di kanan.</string>
 </resources>

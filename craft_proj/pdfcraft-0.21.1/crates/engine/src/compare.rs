@@ -52,6 +52,42 @@ impl crate::Document {
     }
 }
 
+/// Pair pages around unique, unchanged text. Empty and repeated pages cannot serve
+/// as anchors. Within each gap compare corresponding pages in order.
+fn page_pairs(old: &[pdfcraft_compare::Word], new: &[pdfcraft_compare::Word], a: usize, b: usize) -> Vec<Option<usize>> {
+    fn keys(words: &[pdfcraft_compare::Word], count: usize) -> Vec<Vec<&str>> {
+        let mut pages = vec![Vec::new(); count];
+        for word in words {
+            if let Some(page) = pages.get_mut(word.page) { page.push(word.text.as_str()); }
+        }
+        pages
+    }
+    fn unique<'a>(pages: &'a [Vec<&'a str>]) -> HashMap<&'a [&'a str], Option<usize>> {
+        let mut map = HashMap::new();
+        for (page, words) in pages.iter().enumerate().filter(|(_, words)| !words.is_empty()) {
+            map.entry(words.as_slice()).and_modify(|id| *id = None).or_insert(Some(page));
+        }
+        map
+    }
+    let old_pages = keys(old, a);
+    let new_pages = keys(new, b);
+    let old_index = unique(&old_pages);
+    let new_index = unique(&new_pages);
+    let mut pairs = vec![None; b];
+    let (mut old_start, mut new_start) = (0, 0);
+    for (j, words) in new_pages.iter().enumerate() {
+        let key = words.as_slice();
+        if new_index.get(key) != Some(&Some(j)) { continue; }
+        let Some(&Some(i)) = old_index.get(key) else { continue };
+        if i < old_start { continue; }
+        for (slot, source) in pairs[new_start..j].iter_mut().zip(old_start..i) { *slot = Some(source); }
+        pairs[j] = Some(i);
+        (old_start, new_start) = (i + 1, j + 1);
+    }
+    for (slot, source) in pairs[new_start..].iter_mut().zip(old_start..a) { *slot = Some(source); }
+    pairs
+}
+
 impl Session {
     /// Compare files: the text differences from document `old` to document `new`. The result
     /// carries both documents' text, so both must allow copying it.
@@ -72,9 +108,36 @@ impl Session {
         Ok(c)
     }
 
+    /// Extract text once for both text comparison and visual page alignment.
+    pub fn compare_with_visual(&self, old: DocId, new: DocId, dpi: f32, pages: &[usize]) -> Result<(Comparison, Vec<(usize, [f64; 4])>), EditError> {
+        let a = self.get(old).ok_or(EditError::NoDocument)?;
+        let b = self.get(new).ok_or(EditError::NoDocument)?;
+        a.check_copying()?;
+        b.check_copying()?;
+        let (left, right) = (a.words(), b.words());
+        let mut changes = pdfcraft_compare::compare(&left, &right);
+        if !pages.is_empty() {
+            changes.changes.retain(|change| pages.iter().any(|n| (change.new.page..=change.new.last_page).contains(n)));
+        }
+        let pairs = page_pairs(&left, &right, a.info.pages.len(), b.info.pages.len());
+        let regions = self.visual_pairs(old, new, dpi, pages, &pairs)?;
+        Ok((changes, regions))
+    }
+
     /// Visual compare: regions where page n of `new` looks different from page n of `old`
     /// (rendered at `dpi`), as (page, user-space box in `new`).
     pub fn compare_visual(&self, old: DocId, new: DocId, dpi: f32) -> Result<Vec<(usize, [f64; 4])>, EditError> {
+        self.compare_visual_pages(old, new, dpi, &[])
+    }
+
+    pub fn compare_visual_pages(&self, old: DocId, new: DocId, dpi: f32, pages: &[usize]) -> Result<Vec<(usize, [f64; 4])>, EditError> {
+        let a = self.get(old).ok_or(EditError::NoDocument)?;
+        let b = self.get(new).ok_or(EditError::NoDocument)?;
+        let pairs = (0..b.info.pages.len()).map(|i| (i < a.info.pages.len()).then_some(i)).collect::<Vec<_>>();
+        self.visual_pairs(old, new, dpi, pages, &pairs)
+    }
+
+    fn visual_pairs(&self, old: DocId, new: DocId, dpi: f32, pages: &[usize], pairs: &[Option<usize>]) -> Result<Vec<(usize, [f64; 4])>, EditError> {
         let a = self.get(old).ok_or(EditError::NoDocument)?;
         let b = self.get(new).ok_or(EditError::NoDocument)?;
         let renderer = |d: &crate::Document| {
@@ -86,9 +149,17 @@ impl Session {
         let (mut ra, mut rb) = (renderer(a), renderer(b));
         let scale = dpi.clamp(18.0, 150.0) / 72.0;
         let mut out = Vec::new();
-        for (page, info) in b.info.pages.iter().enumerate().take(a.info.pages.len()) {
+        let wanted: std::collections::HashSet<_> = pages.iter().copied().collect();
+        for (page, info) in b.info.pages.iter().enumerate() {
+            if !wanted.is_empty() && !wanted.contains(&page) { continue; }
             let req = pdfcraft_render::RenderRequest { page, scale, ..Default::default() };
-            let (x, y) = (ra.render(req), rb.render(req));
+            let Some(old_page) = pairs[page] else {
+                let p = info.view_to_user(0.0, 0.0);
+                let q = info.view_to_user(info.width, info.height);
+                out.push((page, [p[0].min(q[0]) as f64, p[1].min(q[1]) as f64, p[0].max(q[0]) as f64, p[1].max(q[1]) as f64]));
+                continue;
+            };
+            let (x, y) = (ra.render(pdfcraft_render::RenderRequest { page: old_page, ..req }), rb.render(req));
             if x.error.is_some() || y.error.is_some() {
                 continue;
             }

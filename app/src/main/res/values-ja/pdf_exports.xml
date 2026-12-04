@@ -18,10 +18,15 @@
     <string name="remote_pdf_save">OCR 済み PDF を保存</string>
     <string name="pdf_upload_confirming">サーバーの確認を待っています</string>
     <string name="pdf_upload_timeout">アップロードがタイムアウトしました。再試行すると、まず PDF の受信状況を確認します。</string>
-    <string name="pdf_comfort_reading">快適に読む (EPUB)</string>
+    <string name="pdf_comfort_reading">この PDF を EPUB に変換して読む</string>
     <string name="pdf_crop_width_locked">表示幅を固定しました。ピンチ操作で再調整できます。</string>
     <string name="pdf_restore_width">ページ幅に戻す</string>
     <string name="ocr_layout_hint">横書き・1段組の鮮明な中国語と英語の印刷文に適しています。縦書き、手書き、表、段組では文字や読み順に誤りが生じることがあります。</string>
     <string name="pdf_previous_export">以前の書き出しを使用しますか？</string>
     <string name="pdf_dark_scan">ダーク＋スキャンの色を反転</string>
+    <string name="craft_save_exit">保存して閉じる</string>
+    <string name="craft_discard_exit">保存せずに閉じる</string>
+    <string name="pdf_show_controls_hint">ページをタップするとツールバーを表示できます</string>
+    <string name="craft_edit_beta">%1$s（ベータ版）</string>
+    <string name="pdf_restored_content_save_copy">取り消し操作で墨消しした内容が復元されました。別のコピーとして保存してください。</string>
 </resources>

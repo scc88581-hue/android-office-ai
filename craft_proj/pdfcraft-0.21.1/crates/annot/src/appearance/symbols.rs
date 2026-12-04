@@ -349,6 +349,16 @@ pub(super) fn stamp(label: &str, sign_here: bool, rect: [f64; 4], col: Rgb, by: 
     }
     let (title_h, by_h) = if by.is_some() { (h * 0.5, h * 0.22) } else { (h * 0.52, 0.0) };
     let text_area = if sign_here { (x0 + h * 0.45, x1 - lw * 2.0) } else { (x0 + lw * 2.0, x1 - lw * 2.0) };
+    if !label.is_ascii() && by.is_none() {
+        let ems = label.chars().count() as f64;
+        let size = title_h.min((text_area.1 - text_area.0).max(0.0) / ems);
+        let x = (text_area.0 + text_area.1 - size * ems) / 2.0;
+        let y = y0 + (h - size * 0.72) / 2.0;
+        c.push_str(&rg(col));
+        let mut out = c.into_bytes();
+        super::draw_label(&mut out, &mut res, label, size, [1.0, 0.0, 0.0, 1.0, x, y]);
+        return form(rect, &out, res);
+    }
     let mut size = title_h;
     let tw = text_width(label, size) * 1.12;
     if tw > text_area.1 - text_area.0 - 4.0 {

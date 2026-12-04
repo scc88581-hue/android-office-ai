@@ -1,9 +1,7 @@
 package com.tools123.epubreader.ui.browser
 
 import androidx.compose.material3.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.luminance
 import android.net.Uri
@@ -13,8 +11,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
@@ -32,55 +30,11 @@ import java.util.UUID
 private const val HOST = "reader-chat.invalid"
 private const val PAGE = "https://$HOST/assets/chat-demo/index.html"
 
-internal class DemoBridge(val web: WebView, val vm: AiChatViewModel, val tabs: BrowserTabs, val openWeb: (String) -> Unit, 
+internal class DemoBridge(val web: WebView, val vm: AiChatViewModel, val openWeb: (String) -> Unit,
     val openBook: (String) -> Unit, val save: (ByteArray, String) -> Unit, val exportFile: (File,String,String)->Unit) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val app = Tools123ReaderApp.instance
     private val api = OnlineAiClient()
-    var liveTask by mutableStateOf<String?>(null)
-        private set
-    var phase by mutableStateOf(TaskPhase.RUNNING)
-        private set
-    var taskStep by mutableIntStateOf(1)
-        private set
-    var taskStatus by mutableStateOf("")
-        private set
-    var taskFinished by mutableStateOf(false)
-        private set
-    var paused by mutableStateOf(false)
-        private set
-    private var segment: Deferred<String?>? = null
-    private var resumeSignal: CompletableDeferred<Unit>? = null
-
-    var pendingPlan by mutableStateOf<String?>(null)
-        private set
-    private var approval: CompletableDeferred<Boolean>? = null
-    fun answerPlan(accepted: Boolean) { approval?.complete(accepted) }
-
-    fun toggleControl() {
-        val tab = tabs.taskTab ?: return
-        val view = tab.browser.pageController(app).webView as? TaskWebView ?: return
-        if (paused) {
-            view.manual = false
-            paused = false
-            phase = TaskPhase.RUNNING
-            taskStatus = "正在重新查看当前页面"
-            resumeSignal?.complete(Unit)
-        } else {
-            resumeSignal = CompletableDeferred()
-            segment?.cancel()
-            view.manual = true
-            paused = true
-            phase = TaskPhase.PAUSED
-        }
-    }
-    fun closeTask() {
-        liveTask?.let { id ->
-            if (!taskFinished) { jobs[id]?.cancel(); emit(id,"done","用户已停止浏览器任务") }
-        }
-        liveTask?.let(tabs::keepTaskPage)
-        liveTask = null
-    }
     private val jobs = mutableMapOf<String, Job>()
 
     @Volatile private var lastDocument: Pair<String, DocumentPassages>? = null
@@ -315,7 +269,7 @@ internal class DemoBridge(val web: WebView, val vm: AiChatViewModel, val tabs: B
         val event = JSONObject().put("type",type).put("value",value).put("mime",mime)
         web.post { if (scope.isActive) web.evaluateJavascript("window.readerChatEvent?.(${JSONObject.quote(id)},$event)",null) }
     }
-    @JavascriptInterface fun cancel(id: String) { web.post { if (liveTask == id) closeTask() else jobs.remove(id)?.cancel() } }
+    @JavascriptInterface fun cancel(id: String) { web.post { jobs[id]?.cancel() } }
     @JavascriptInterface fun requireAiAccess(): Boolean = vm.onlineSettings.requireAccess()
     @JavascriptInterface fun send(id: String, raw: String) {
         if (runCatching { UUID.fromString(id) }.isFailure) return
@@ -335,111 +289,6 @@ internal class DemoBridge(val web: WebView, val vm: AiChatViewModel, val tabs: B
             .map { ChatMessage(it.getString("role"),it.getString("text")) }.toMutableList()
         val last = history.indexOfLast { it.role == "user" }
         require(last >= 0)
-        if (payload.optBoolean("browser")) {
-            val config = vm.onlineSettings.read()
-            require(config.enabled) { "会话服务暂不可用" }
-            val goal = payload.getString("question")
-            val attachedUrl = payload.optString("pageUrl").takeIf(BrowserNavigation::isWebUrl)
-            val pageContext = attachedUrl?.let {
-                JSONObject().put("url",it).put("title",payload.optString("pageTitle").take(240)).toString()
-            }.orEmpty()
-            emit(id, "status", "正在规划任务，尚未打开网页")
-            val plan = api.chat(config, listOf(ChatMessage("user", """请用用户的语言写一份简短可执行的浏览器任务计划，包括目标、操作步骤、验收条件及需要用户接手的位置。保留用户指定的网站、范围和文件格式。下载任务需定位实际文件入口，由用户点击，并依据系统下载记录确认结果。不要访问网页，不要声称已执行。
-                用户选中的网页（如有）为 $pageContext。「此网页」指选中的网页。
-                用户请求：$goal""".trimIndent()))).trim()
-            require(plan.isNotEmpty()) { "未生成任务计划，请重试" }
-            val accepted = withContext(Dispatchers.Main.immediate) {
-                check(liveTask == null && approval == null) { "已有任务等待确认或执行" }
-                val decision = CompletableDeferred<Boolean>()
-                approval = decision
-                pendingPlan = plan
-                try { decision.await() } finally { approval = null; pendingPlan = null }
-            }
-            if (!accepted) {
-                emit(id, "done", "已取消计划，未打开任务页。")
-                return
-            }
-            withContext(Dispatchers.Main) {
-                check(liveTask == null) { "已有浏览器任务" }
-                tabs.startTask(id, payload.optString("pageUrl"), payload.optString("sessionId"))
-                phase = TaskPhase.RUNNING
-                taskStep = 1
-                taskStatus = "正在打开隔离任务页"
-                paused = false
-                resumeSignal = null
-                taskFinished = false
-                liveTask = id
-            }
-            try {
-                val answer = withContext(Dispatchers.Main.immediate) {
-                    val progress = BrowserTaskProgress().also {
-                        it.plan = plan
-                        it.attachedPage = pageContext
-                        if (attachedUrl != null) it.attachedText = payload.optString("pageText").take(12000)
-                    }
-                    var remaining = 5 * 60_000L
-                    var result = "任务已停止：已达到 5 分钟时限，请检查当前页面。"
-                    while (true) {
-                        resumeSignal?.let {
-                            it.await()
-                            resumeSignal = null
-                            if (remaining <= 0) remaining = 5 * 60_000L
-                            if (progress.steps >= progress.stepLimit) progress.stepLimit += 24
-                            progress.guard = BrowserLoopGuard()
-                            progress.resumed = true
-                            progress.journal += "The user took control. Inspect the current page and continue from it. Do not redo completed actions."
-                        }
-                        val start = android.os.SystemClock.elapsedRealtime()
-                        val run = async(Dispatchers.IO) {
-                            withTimeoutOrNull(remaining) {
-                                api.browserChat(config, payload.getString("question"), progress,
-                                    { action, value, read -> tabs.operate(action, value, read, id) },
-                                    { step, message -> scope.launch { if (liveTask == id && !paused && !taskFinished) {
-                                        taskStep = step; taskStatus = message; emit(id,"status","第 $step 步 · $message")
-                                    } } }, { emit(id,"partial",it) })
-                            }
-                        }
-                        segment = run
-                        val reply = try { run.await() } catch (e: CancellationException) {
-                            currentCoroutineContext().ensureActive()
-                            if (resumeSignal == null) throw e
-                            null
-                        }
-                        remaining -= android.os.SystemClock.elapsedRealtime() - start
-                        segment = null
-                        if (resumeSignal != null) continue
-                        val pauseReason = when {
-                            reply == null -> "已暂停：本轮已运行 5 分钟，可接手或点继续。"
-                            reply.startsWith("需要手动确认：") || reply.startsWith("已暂停：") || reply.startsWith("任务已停止：") -> reply
-                            else -> null
-                        }
-                        if (pauseReason != null) {
-                            toggleControl()
-                            phase = if (reply == BrowserMoneyPolicy.refusal || pauseReason.startsWith("需要手动确认：")) TaskPhase.CONFIRM else TaskPhase.PAUSED
-                            taskStatus = pauseReason.substringAfter("：")
-                            continue
-                        }
-                        if (reply != null) result = reply
-                        break
-                    }
-                    (tabs.taskTab?.browser?.pageController(app)?.webView as? TaskWebView)?.manual = true
-                    phase = TaskPhase.DONE
-                    taskStatus = result
-                    taskFinished = true
-                    result
-                }
-                emit(id,"done",answer)
-            } catch (e: CancellationException) { throw e }
-            catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    (tabs.taskTab?.browser?.pageController(app)?.webView as? TaskWebView)?.manual = true
-                    phase = TaskPhase.FAILED
-                    taskStatus = e.message ?: "任务中断"; taskFinished = true
-                }
-                throw e
-            }
-            return
-        }
         var file = payload.optJSONObject("file")
         val sessionId = payload.optString("sessionId")
         if (file == null && payload.optString("documentId").isNotEmpty()) {
@@ -459,17 +308,7 @@ internal class DemoBridge(val web: WebView, val vm: AiChatViewModel, val tabs: B
             val call = WordChat.route(api,wordConfig,history.take(last + 1),name)
             if (call?.name == "prepare_file_operation") {
                 val args=JSONObject(call.arguments.toString())
-                var operationFile=file
-                if(args.optString("operation")=="html_to_pdf" && operationFile==null && BrowserNavigation.isWebUrl(payload.optString("pageUrl"))) {
-                    val url=payload.getString("pageUrl")
-                    val html=withContext(Dispatchers.Main) {
-                        val view=(tabs.entries+listOfNotNull(tabs.taskTab)).map {it.browser.pageController(app).webView}.filterNotNull().firstOrNull {it.url==url}
-                            ?: error("Open the attached webpage before exporting")
-                        suspendCancellableCoroutine<String> {continuation->view.evaluateJavascript("(()=>{const c=document.documentElement.cloneNode(true);c.querySelectorAll('script,style,iframe,form,input,textarea,select,button').forEach(e=>e.remove());return c.outerHTML.length>8000000 ? null : c.outerHTML})()") {raw->if(continuation.isActive) continuation.resumeWith(runCatching {org.json.JSONTokener(raw).nextValue() as String})} }
-                    }
-                    operationFile=JSONObject().put("name","webpage.html").put("data",android.util.Base64.encodeToString(html.toByteArray(),android.util.Base64.NO_WRAP))
-                }
-                val plan=fileOperations.prepare(sessionId,args.optString("operation"),args.optString("query"),args.optString("extension"),operationFile,args.optString("pages"))
+                val plan=fileOperations.prepare(sessionId,args.optString("operation"),args.optString("query"),args.optString("extension"),file,args.optString("pages"))
                 emit(id,"batch",JSONObject().put("id",plan.id).put("session",sessionId).put("label",app.getString(plan.operation.label)).toString())
                 return
             }
@@ -568,19 +407,18 @@ internal class DemoBridge(val web: WebView, val vm: AiChatViewModel, val tabs: B
 }
 
 @Composable
-internal fun NativeDemoChatPage(vm: AiChatViewModel, webTabs: BrowserTabs, onOpenWebAddress: (String) -> Unit, pageForChat: JSONObject?, onPageAttached: () -> Unit, onDownloads: () -> Unit, onOpenBook: (String) -> Unit, handleBack: Boolean, onNavigateBack: () -> Unit) {
+internal fun ChatScreen(
+    vm: AiChatViewModel,
+    onOpenWebAddress: (String) -> Unit,
+    onOpenBook: (String) -> Unit,
+    onNavigateBack: () -> Unit,
+) {
     val context = LocalContext.current
     var web by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
     val appLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.toLanguageTag() ?: "en"
     LaunchedEffect(ready, web, appLocale) {
         if (ready) web?.evaluateJavascript("window.dispatchEvent(new Event('reader-language-changed'))", null)
-    }
-    LaunchedEffect(ready, web, pageForChat) {
-        val page = pageForChat ?: return@LaunchedEffect
-        if (ready) web?.evaluateJavascript("window.attachBrowserPage?.("+JSONObject.quote(page.toString())+")") {
-            if (it == "true") onPageAttached()
-        }
     }
     val colors = MaterialTheme.colorScheme
     val palette = remember(colors) {
@@ -661,12 +499,13 @@ internal fun NativeDemoChatPage(vm: AiChatViewModel, webTabs: BrowserTabs, onOpe
             catch (_: IllegalArgumentException) { /* Ignore an invalid display name. */ }
         }
     }
-    PredictiveBackHandler(enabled = handleBack) { events ->
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    PredictiveBackHandler(enabled = !imeVisible) { events ->
         var left = false
         events.collect { left = it.swipeEdge == androidx.activity.BackEventCompat.EDGE_LEFT }
         web?.evaluateJavascript("window.readerBack?.($left)") { if (it != "true") onNavigateBack() }
     }
-    Box(Modifier.fillMaxSize().background(colors.background)) {
+    Box(Modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
         AndroidView(modifier = Modifier.fillMaxSize(), factory = {
             val loader = WebViewAssetLoader.Builder().setDomain(HOST)
                 .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(it)).build()
@@ -690,7 +529,14 @@ internal fun NativeDemoChatPage(vm: AiChatViewModel, webTabs: BrowserTabs, onOpe
                             })
                         }
                     }
-                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                        val url = request.url
+                        if (request.isForMainFrame && request.hasGesture() && url.host != HOST &&
+                            BrowserNavigation.isWebUrl(url.toString())) {
+                            onOpenWebAddress(url.toString())
+                        }
+                        return true
+                    }
                     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                         if (request.url.host == HOST && request.url.scheme == "https" && request.url.path.orEmpty().startsWith("/assets/chat-demo/"))
                             loader.shouldInterceptRequest(request.url)?.let { return it }
@@ -730,7 +576,7 @@ internal fun NativeDemoChatPage(vm: AiChatViewModel, webTabs: BrowserTabs, onOpe
                         return true
                     }
                 }
-                val host = DemoBridge(this,vm,webTabs,onOpenWebAddress,onOpenBook, save = { data,mime ->
+                val host = DemoBridge(this,vm,onOpenWebAddress,onOpenBook, save = { data,mime ->
                     saving = data
                     save.launch(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(android.content.Intent.CATEGORY_OPENABLE).setType(mime)
@@ -744,7 +590,7 @@ internal fun NativeDemoChatPage(vm: AiChatViewModel, webTabs: BrowserTabs, onOpe
                 web = this
                 loadUrl(PAGE)
             }
-        }, update = { it.setBackgroundColor(colors.background.toArgb()) }, onRelease = { view -> web = null; chooser?.onReceiveValue(null); chooser = null; bridge?.closeTask(); bridge?.scope?.cancel()
+        }, update = { it.setBackgroundColor(colors.background.toArgb()) }, onRelease = { view -> web = null; chooser?.onReceiveValue(null); chooser = null; bridge?.scope?.cancel()
             view.removeJavascriptInterface("ReaderChat"); view.stopLoading(); view.destroy() })
         bridge?.let { host ->
             host.conversionImage?.let { image -> com.tools123.epubreader.ui.shelf.FolderImageViewer(image) {host.conversionImage=null} }
@@ -752,13 +598,6 @@ internal fun NativeDemoChatPage(vm: AiChatViewModel, webTabs: BrowserTabs, onOpe
             host.batchOcr?.let { com.tools123.epubreader.ui.tools.PdfOcrProgressDialog(it.progress,it.preview,host::stopFilePlan) }
             host.duplicateReport?.let { report -> DuplicateReviewSheet(report,host.duplicateBusy,host.duplicateMoved,host.duplicateError,host::closeDuplicates,host::openDuplicate,host::confirmDuplicates) }
             host.citationView?.let { source -> DocumentCitationSheet(source,host::dismissCitation) { host.openCitation(source.source,it) } }
-            host.pendingPlan?.let { plan ->
-                AlertDialog(onDismissRequest = { host.answerPlan(false) }, title = { Text("确认任务计划") },
-                    text = { Text(plan, Modifier.verticalScroll(rememberScrollState())) },
-                    confirmButton = { TextButton(onClick = { host.answerPlan(true) }) { Text("同意并开始") } },
-                    dismissButton = { TextButton(onClick = { host.answerPlan(false) }) { Text("取消") } })
-            }
-            if (host.liveTask != null) LiveBrowserTask(webTabs, host.phase, host.taskStep, host.taskStatus, host.taskFinished, host.paused, host::toggleControl, host::closeTask, onDownloads)
         }
     }
 }

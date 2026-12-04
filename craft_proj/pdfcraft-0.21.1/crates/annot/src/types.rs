@@ -176,6 +176,9 @@ pub enum StampKind {
     DynReceived,
     DynReviewed,
     DynRevised,
+    ApprovedZh,
+    ReviewedZh,
+    DraftZh,
 }
 
 /// The palette's sections.
@@ -187,7 +190,7 @@ pub enum StampGroup {
 }
 
 impl StampKind {
-    pub const ALL: [StampKind; 22] = [
+    pub const ALL: [StampKind; 25] = [
         StampKind::DynApproved,
         StampKind::DynConfidential,
         StampKind::DynReceived,
@@ -210,6 +213,9 @@ impl StampKind {
         StampKind::NotForPublicRelease,
         StampKind::PreliminaryResults,
         StampKind::Void,
+        StampKind::ApprovedZh,
+        StampKind::ReviewedZh,
+        StampKind::DraftZh,
     ];
 
     pub fn group(self) -> StampGroup {
@@ -245,6 +251,9 @@ impl StampKind {
             DynReceived => "RECEIVED",
             DynReviewed => "REVIEWED",
             DynRevised => "REVISED",
+            ApprovedZh => "已批准",
+            ReviewedZh => "已审核",
+            DraftZh => "草稿",
         }
     }
 
@@ -274,6 +283,9 @@ impl StampKind {
             DynReceived => "PCDynReceived",
             DynReviewed => "PCDynReviewed",
             DynRevised => "PCDynRevised",
+            ApprovedZh => "PCApprovedZH",
+            ReviewedZh => "PCReviewedZH",
+            DraftZh => "PCDraftZH",
         }
     }
 
@@ -285,7 +297,7 @@ impl StampKind {
     pub fn color(self) -> Rgb {
         use StampKind::*;
         match self {
-            Approved | Completed | Final | Accepted | DynApproved | DynReceived | DynReviewed => [0.13, 0.55, 0.13],
+            Approved | ApprovedZh | ReviewedZh | Completed | Final | Accepted | DynApproved | DynReceived | DynReviewed => [0.13, 0.55, 0.13],
             NotApproved | Rejected | Void | Confidential | NotForPublicRelease | DynConfidential => [0.80, 0.10, 0.10],
             SignHere | InitialHere | Witness => [0.85, 0.35, 0.05],
             _ => [0.10, 0.30, 0.70],

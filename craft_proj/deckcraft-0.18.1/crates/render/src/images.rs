@@ -132,6 +132,30 @@ fn decode_at(bytes: &[u8], side: u32) -> Option<image::RgbaImage> {
     if crate::metafile::is_metafile(bytes) {
         return crate::metafile::rasterize(bytes, side);
     }
+    let head = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(bytes).trim_ascii_start();
+    if head.starts_with(b"<") && head.len() <= 8 * 1024 * 1024 {
+        use resvg::{tiny_skia, usvg};
+        let mut options = usvg::Options::default();
+        options.image_href_resolver.resolve_string = Box::new(|_, _| None);
+        options.image_href_resolver.resolve_data = Box::new(|_, _, _| None);
+        let tree = usvg::Tree::from_data(head, &options).ok()?;
+        let size = tree.size();
+        let scale = side.clamp(1, 3072) as f32 / size.width().max(size.height());
+        let w = (size.width() * scale).round().max(1.0) as u32;
+        let h = (size.height() * scale).round().max(1.0) as u32;
+        let mut pixels = tiny_skia::Pixmap::new(w, h)?;
+        resvg::render(&tree, tiny_skia::Transform::from_scale(scale, scale), &mut pixels.as_mut());
+        let mut rgba = pixels.take();
+        for pixel in rgba.chunks_exact_mut(4) {
+            let alpha = u32::from(pixel[3]);
+            if (1..255).contains(&alpha) {
+                for channel in &mut pixel[..3] {
+                    *channel = ((u32::from(*channel) * 255 + alpha / 2) / alpha).min(255) as u8;
+                }
+            }
+        }
+        return image::RgbaImage::from_raw(w, h, rgba);
+    }
     decode_raster(bytes, MAX_RGBA)
 }
 

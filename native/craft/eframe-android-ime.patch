@@ -1,0 +1,40 @@
+--- a/crates/eframe/src/web/events.rs
++++ b/crates/eframe/src/web/events.rs
+@@ -613,7 +613,11 @@
+                 // not working when focusing on a text field in an egui app.
+                 // This attempts to fix that by forcing the focus on any
+                 // click on the canvas.
+-                super::focus_without_scroll(runner.canvas()).ok();
++                if !(event.pointer_type() == "touch"
++                    && native_ime_host()
++                    && runner.text_agent.has_focus())
++                {
++                    super::focus_without_scroll(runner.canvas()).ok();
++                }
+ 
+                 // In Safari we are only allowed to do certain things
+                 // (like playing audio, start a download, etc)
+@@ -769,6 +773,15 @@
+     })
+ }
+ 
++// The Android host already owns the IME. Moving focus off an active editor restarts
++// Gboard and cancels composition even when the user only moves the caret.
++fn native_ime_host() -> bool {
++    web_sys::window()
++        .and_then(|window| window.frame_element().ok().flatten())
++        .is_some_and(|frame| frame.has_attribute("data-native-ime"))
++}
++
+ fn install_touchend(runner_ref: &WebRunner, target: &EventTarget) -> Result<(), JsValue> {
+     runner_ref.add_event_listener(target, "touchend", |event: web_sys::TouchEvent, runner| {
+         if let Some((pos, touch)) = primary_touch_pos(runner, &event)
+@@ -811,7 +824,7 @@
+ 
+             // Fix virtual keyboard IOS
+             // Need call focus at the same time of event
+-            if runner.text_agent.has_focus() {
++            if !native_ime_host() && runner.text_agent.has_focus() {
+                 runner.text_agent.set_focus(false);
+                 runner.text_agent.set_focus(true);
+             }

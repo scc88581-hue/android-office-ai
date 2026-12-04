@@ -34,6 +34,27 @@ fn section_names(h: &Harness<'_, SlideApp>) -> Vec<String> {
     h.state().session.active().unwrap().doc.sections.iter().map(|s| s.name.clone()).collect()
 }
 
+#[test]
+fn focused_notes_page_draft_is_dirty_and_saved_before_blur() {
+    let app = SlideApp::new(Session::with_new(), Services::default());
+    let doc = app.session.active().unwrap();
+    let id = egui::Id::unique(("notespage-edit", doc.uid, doc.doc.slides[0].id.0));
+    let mut h = Harness::builder().with_size(egui::vec2(390.0, 800.0)).build_ui_state(
+        |ui, app: &mut SlideApp| super::notes_page(app, ui), app,
+    );
+    h.run_steps(2);
+    h.ctx.memory_mut(|m| m.request_focus(id));
+    h.run_steps(1);
+    h.event(egui::Event::Text("Presenter draft".into()));
+    h.run_steps(1);
+    assert!(h.state().has_notes_draft());
+    let saved = h.state_mut().run("file.saveBytes", json!({"format":"pptx"})).unwrap();
+    let mut reopened = Session::new();
+    reopened.execute("file.openBytes", &json!({"data":saved["data"], "name":"notes.pptx"})).unwrap();
+    assert_eq!(reopened.active().unwrap().doc.slides[0].notes_text(), "Presenter draft");
+    assert!(!h.state().has_notes_draft());
+}
+
 fn section_slides(h: &Harness<'_, SlideApp>) -> Vec<Vec<u32>> {
     h.state().session.active().unwrap().doc.sections.iter().map(|s| s.slides.iter().map(|id| id.0).collect()).collect()
 }

@@ -593,7 +593,7 @@ fn shape_index<'a>(shapes: &'a [Shape], depth: usize, out: &mut std::collections
 }
 
 /// Write `p:timing` for a slide's animations.
-pub fn timing(w: &mut W, x: &mut Exp, anims: &[Animation], shapes: &[Shape], idmap: &IdMap) {
+pub fn timing(w: &mut W, x: &mut Exp, anims: &[Animation], shapes: &[Shape], idmap: &IdMap, remaining: usize) {
     let mut grp_count: std::collections::HashMap<u32, u32> = Default::default();
     let mut main: Vec<Eff> = vec![];
     let mut triggered: Vec<(u32, Vec<Eff>)> = vec![];
@@ -686,7 +686,12 @@ pub fn timing(w: &mut W, x: &mut Exp, anims: &[Animation], shapes: &[Shape], idm
             None => main.extend(effs),
         }
     }
-    if main.is_empty() && triggered.is_empty() {
+    let mut media: Vec<_> = by_id.values().filter_map(|shape| {
+        let ShapeKind::Media(clip) = &shape.kind else { return None };
+        Some((idmap.get(shape.id)?, clip))
+    }).collect();
+    media.sort_by_key(|(id, _)| *id);
+    if main.is_empty() && triggered.is_empty() && media.is_empty() {
         return;
     }
     let mut ids = Ids(0);
@@ -718,6 +723,32 @@ pub fn timing(w: &mut W, x: &mut Exp, anims: &[Animation], shapes: &[Shape], idm
         w.close("p:cond");
         w.close("p:nextCondLst");
         w.close("p:seq");
+    }
+    for (spid, clip) in media {
+        let tag = if clip.video { "p:video" } else { "p:audio" };
+        w.open(tag, A::new().o("fullScrn", (clip.video && clip.full_screen).then_some("1")));
+        w.open("p:cMediaNode", A::new().a("vol", (clip.volume.clamp(0.0,1.0) * 100000.0).round() as u32)
+            .o("numSld", clip.playback_slide_count.or_else(|| clip.play_across_slides.then_some(remaining.min(u32::MAX as usize) as u32)))
+            .a("showWhenStopped", if clip.hide_while_not_playing { 0 } else { 1 }));
+        w.open("p:cTn", A::new().a("id", ids.next()).a("fill", if clip.rewind { "remove" } else { "hold" })
+            .o("repeatCount", clip.loop_play.then_some("indefinite")));
+        w.open0("p:stCondLst");
+        if clip.autoplay {
+            w.empty("p:cond", A::new().a("delay", 0));
+        } else {
+            w.open("p:cond", A::new().a("evt","onClick").a("delay",0));
+            w.open0("p:tgtEl");
+            w.empty("p:spTgt", A::new().a("spid", spid));
+            w.close("p:tgtEl");
+            w.close("p:cond");
+        }
+        w.close("p:stCondLst");
+        w.close("p:cTn");
+        w.open0("p:tgtEl");
+        w.empty("p:spTgt", A::new().a("spid", spid));
+        w.close("p:tgtEl");
+        w.close("p:cMediaNode");
+        w.close(tag);
     }
     for (trig, effs) in triggered {
         // The first step starts with the button's click. Later On Click effects must remain

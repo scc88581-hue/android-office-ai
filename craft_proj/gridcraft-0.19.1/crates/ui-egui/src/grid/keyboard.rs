@@ -42,7 +42,8 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
     // Alt shortcuts type their character too on Windows and Linux (Alt+= sends Text("=")): once
     // a shortcut ran, that text must not start an edit over what it just did.
     let mut shortcut_ran = false;
-    for ev in events {
+    let mut events = events.into_iter();
+    while let Some(ev) = events.next() {
         match ev {
             egui::Event::Copy => {
                 app.copy_to_clipboard(ctx, "edit.copy");
@@ -58,7 +59,19 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
             // insert text at, so a middle click on a cell is deliberately not a paste.
             egui::Event::MiddleClickPaste { .. } => {}
             egui::Event::Text(_) if shortcut_pressed || shortcut_ran => {}
-            egui::Event::Text(text) if text.chars().all(|c| !c.is_control()) && !text.is_empty() => {
+            egui::Event::Text(mut text) if text.chars().all(|c| !c.is_control()) && !text.is_empty() => {
+                // A fast keyboard can deliver multiple printable characters in the frame that
+                // opens the editor. The new TextEdit receives focus only after it is drawn.
+                for next in events {
+                    match next {
+                        egui::Event::Text(part) if part.chars().all(|c| !c.is_control()) => text.push_str(&part),
+                        egui::Event::Key { pressed: false, .. } => {},
+                        egui::Event::Key { key, modifiers, .. } if !modifiers.command && !modifiers.ctrl
+                            && !matches!(key, egui::Key::Enter | egui::Key::Tab | egui::Key::Escape | egui::Key::Backspace |
+                                egui::Key::Delete | egui::Key::ArrowUp | egui::Key::ArrowDown | egui::Key::ArrowLeft | egui::Key::ArrowRight) => {},
+                        _ => break,
+                    }
+                }
                 app.begin_edit(Some(text), false);
                 if let Some(ed) = app.editor.as_mut() {
                     ed.caret = ed.text.chars().count();

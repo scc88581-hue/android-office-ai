@@ -154,7 +154,7 @@ class DocumentToolsViewModel(private val container: AppContainer) : ViewModel() 
         if (_state.value.ocrPages != null) documentJob?.cancel()
     }
 
-    fun runFiles(context: Context, files: List<DeviceFile>, job: ToolJob, secret: String = "") {
+    fun runFiles(context: Context, files: List<DeviceFile>, job: ToolJob, secret: String = "", dpi: Int = 144) {
         if (files.isEmpty() || _state.value.busy) return
         val app = context.applicationContext
         documentJob = viewModelScope.launch {
@@ -166,7 +166,7 @@ class DocumentToolsViewModel(private val container: AppContainer) : ViewModel() 
                     ToolJob.MERGE -> container.conversions.merge(books)
                     ToolJob.OFFICE -> container.conversions.officeToPdf(books.first())
                     ToolJob.PDF_WORD -> container.conversions.convert(books.first(), Conversion.PDF_TO_WORD)
-                    ToolJob.PDF_IMAGES -> container.conversions.convert(books.first(), Conversion.PDF_TO_IMAGES)
+                    ToolJob.PDF_IMAGES -> container.conversions.convert(books.first(), Conversion.PDF_TO_IMAGES, dpi)
                     ToolJob.PDF_EPUB -> {
                         val copy = container.conversions.pdfToEpub(books.first()) { page -> _state.update { it.copy(ocrPages = page) } }
                         com.tools123.epubreader.data.repo.ConvertedFile(File(copy.filePath), "application/epub+zip", copy.title + ".epub", true)

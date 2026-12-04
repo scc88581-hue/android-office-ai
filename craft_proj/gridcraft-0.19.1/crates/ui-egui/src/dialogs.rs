@@ -297,6 +297,9 @@ impl Dialog {
                 dialog
             }
             "mobileSheetOption" => Dialog::custom(name,params["label"].as_str().unwrap_or("Page Setup"),params.clone()),
+            "mobilePivotSource" => Dialog::form(name, "Change Data Source", "pivot.changeSource",
+                vec![Field::Note(params["name"].as_str()?.to_owned()), Field::Ref { key: "source", label: "Table/Range:" }],
+                json!({"pivot":params["pivot"], "source":params["source"]})),
             "mobilePrintTitles" => {
                 use gridcraft_engine::core::col_to_letters;
                 let pr=&app.session.active()?.wb.active()?.print;
@@ -724,6 +727,7 @@ impl Dialog {
                     Check { key: "space", label: "Space" },
                     Text { key: "other", label: "Other:" },
                     Check { key: "treatConsecutive", label: "Treat consecutive delimiters as one" },
+                    Text { key: "widths", label: "Column breaks (e.g. 4,8):" },
                     Text { key: "destination", label: "Destination:" },
                 ],
                 json!({"tab": true, "comma": true, "destination": active}),

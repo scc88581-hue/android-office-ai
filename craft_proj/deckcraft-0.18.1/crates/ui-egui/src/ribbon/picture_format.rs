@@ -173,6 +173,7 @@ pub(super) fn picture_format(app: &mut SlideApp, ui: &mut Ui) {
     group(ui, |ui| {
         let r = big_button(ui, Icon::Crop, "Crop", true);
         egui::Popup::menu(&r).show(|ui| {
+            if ui.button(crate::locale::tr("Crop")).clicked() { app.dialog = Some(crate::dialogs::Dialog::new("pictureCrop")); }
             ui.label("Crop to Shape");
             if let Some(p) = shapes_gallery(ui) {
                 run(app, "shape.change", json!({"preset": p}));

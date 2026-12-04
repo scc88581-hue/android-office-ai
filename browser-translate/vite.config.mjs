@@ -99,9 +99,8 @@ export default defineConfig({
       formats: ['iife'],
       fileName: () => 'interline-translate.js',
     },
-    // Written straight into the app's assets so the APK ships the built bundle
-    // the same way it ships the cross-compiled native library.
-    outDir: path.resolve('../app/src/main/assets'),
+    // Only the developer benchmark and its tests use the retired page translator.
+    outDir: path.resolve('bundle'),
     emptyOutDir: false,
     reportCompressedSize: true,
   },

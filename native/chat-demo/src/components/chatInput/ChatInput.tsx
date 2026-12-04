@@ -9,7 +9,7 @@ import {
 } from '../base/icons.js'
 import { useSettings } from '../../services/settings.js'
 import { useIsMobile } from '../../app/viewport.js'
-import { initChat, selectSession, sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
+import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
 import {
   addDraftFiles,
   EMPTY_DRAFT,
@@ -18,12 +18,9 @@ import {
   removeDraftAttachment,
   retryDraftAttachment,
   setDraftText,
-  setDraftPage,
   useDrafts,
 } from '../../services/chat/drafts.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
-import { Modal } from '../base/Modal.js'
-import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
 import { ensureApiKey } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
@@ -35,16 +32,6 @@ import { Spectrum } from './Spectrum.js'
 import { translate, useTranslate } from '../../i18n/index.js'
 import styles from './ChatInput.module.css'
 
-window.attachBrowserPage = json => {
-  const page = JSON.parse(json)
-  if (!/^https?:\/\//i.test(page.url)) return false
-  void initChat().then(() => {
-    if (page.chatId && useChatStore.getState().sessions.some(s => s.id === page.chatId)) selectSession(page.chatId)
-    setDraftPage(useChatStore.getState().activeId, page)
-  })
-  return true
-}
-
 window.readerIndexedFileReady = json => {
   const result = JSON.parse(json) as {session:string;name:string;mime:string;data:string}
   const current = useChatStore.getState()
@@ -52,7 +39,7 @@ window.readerIndexedFileReady = json => {
   const bytes = Uint8Array.from(atob(result.data), c => c.charCodeAt(0))
   const error = addDraftFiles(result.session, [new File([bytes], result.name, {type:result.mime})], useSettings.getState().apiKey ?? '')
   if (error) showToast(translate(error.key, error.params))
-  else { useReader.setState({browserOn:false}); showToast(translate('indexedFileSelected')) }
+  else showToast(translate('indexedFileSelected'))
 }
 
 /** 输入框：自适应高度的文本框 + 文件 + 深度思考与智能搜索开关 + 语音输入 + 发送 / 停止 */
@@ -72,12 +59,6 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   )
   const models = useReader()
   const [attachmentMenu, setAttachmentMenu] = useState(false)
-  const [showBrowserNotice, setShowBrowserNotice] = useState(false)
-  const browserNoticeKey = 'reader.browserAutomationNotice.v3'
-  const enableBrowser = () => {
-    useReader.setState({browserOn:true})
-    showToast(t('noticeEnabled'))
-  }
   useEffect(() => {
     if (!attachmentMenu) return
     const dismiss = () => setAttachmentMenu(false)
@@ -92,21 +73,6 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       document.removeEventListener('pointerdown', outside)
     }
   }, [attachmentMenu])
-  const requestBrowser = useCallback(() => {
-    if (useReader.getState().browserOn) return
-    if (localStorage.getItem(browserNoticeKey) === 'accepted') enableBrowser()
-    else setShowBrowserNotice(true)
-  }, [])
-  useEffect(() => {
-    function chooseBrowser() {
-      if (attachments.length) { showToast(t('noticeRemove')); return }
-      if (models.identity === 'local') {
-        showToast(t('noticeOnline'))
-      } else requestBrowser()
-    }
-    window.addEventListener('reader-request-browser', chooseBrowser)
-    return () => window.removeEventListener('reader-request-browser', chooseBrowser)
-  }, [models.identity, attachments.length, requestBrowser])
   const previousImage = useChatStore(state => {
     const session = sessionId && state.sessionCache[sessionId]
     if (!session) return false
@@ -226,16 +192,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         }
       }}
     >
-      {draft.page && <div className={styles.webAttachment}>
-        <div><strong>{draft.page.title || t('attachedPage')}</strong><small>{draft.page.url}</small></div>
-        <button type="button" aria-label={t('removePage')} onClick={()=>setDraftPage(sessionId)}>×</button>
-      </div>}
       <DraftAttachments items={attachments} onRetry={retryFile} onRemove={removeFile} />
       <div className={styles.textareaWrapper}>
         <textarea
           ref={textareaRef}
           className={clsx(styles.textarea, recording && isMobile && styles.textareaHidden)}
-          placeholder={editing ? t('imageRequest') : models.browserOn && !attachments.length ? t('browserRequest') : t('chatInputPlaceholderChat')}
+          placeholder={editing ? t('imageRequest') : t('chatInputPlaceholderChat')}
           rows={2}
           // 移动端不自动聚焦，避免一打开就弹出键盘
           autoFocus={false}
@@ -355,20 +317,6 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           {t(label)}
         </button>)}
       </div>}
-      {showBrowserNotice && <Modal title={t('noticeTitle')} className={styles.browserNotice} mainClassName={styles.noticeBody} onClose={() => setShowBrowserNotice(false)}
-        footer={<>
-          <Button variant="outlined" onClick={() => setShowBrowserNotice(false)}>{t('noticeLater')}</Button>
-          <Button onClick={() => {
-            localStorage.setItem(browserNoticeKey, 'accepted')
-            setShowBrowserNotice(false)
-            enableBrowser()
-          }}>{t('noticeAccept')}</Button>
-        </>}>
-        <p><strong>{t('noticeFinance')}</strong>{t('noticeFinanceBody')}</p>
-        <p><strong>{t('noticeIsolation')}</strong>{t('noticeIsolationBody')}</p>
-        <p><strong>{t('noticeData')}</strong>{t('noticeDataBody')}</p>
-        <p><strong>{t('noticeResults')}</strong>{t('noticeResultsBody')}</p>
-      </Modal>}
       {dragging ? <DragMask /> : null}
     </div>
   )

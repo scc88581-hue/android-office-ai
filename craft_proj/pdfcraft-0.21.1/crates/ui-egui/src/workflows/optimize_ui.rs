@@ -31,11 +31,12 @@ pub struct OptimizeDraft {
     pub discard: Vec<Hidden>,
     /// "Audit space usage…" was pressed.
     pub audit: bool,
+    pub target_mb: Option<u32>,
 }
 
 impl Default for OptimizeDraft {
     fn default() -> Self {
-        Self { tab: OptimizeTab::Images, settings: Settings::default(), discard: Vec::new(), audit: false }
+        Self { tab: OptimizeTab::Images, settings: Settings::default(), discard: Vec::new(), audit: false, target_mb: None }
     }
 }
 
@@ -219,6 +220,15 @@ pub(crate) fn body(ui: &mut egui::Ui, d: &mut OptimizeDraft, t: &Tokens) {
     });
     ui.add_space(6.0);
     ui.horizontal_wrapped(|ui| {
+        let mut enabled = d.target_mb.is_some();
+        if ui.checkbox(&mut enabled, tl!("Target file size")).changed() {
+            d.target_mb = enabled.then_some(10);
+        }
+        if let Some(mb) = &mut d.target_mb {
+            ui.add(egui::DragValue::new(mb).range(1..=1024).suffix(" MB"));
+        }
+    });
+    ui.horizontal_wrapped(|ui| {
         for (tab, label) in [
             (OptimizeTab::Images, tl!("Images")),
             (OptimizeTab::DiscardObjects, tl!("Discard Objects")),
@@ -396,12 +406,17 @@ impl PdfCraftApp {
         };
         let progress = Arc::new(Mutex::new(OptimizeProgress::default()));
         let p = progress.clone();
+        let target = (kind == OptimizeKind::Advanced).then_some(self.optimize_draft.target_mb).flatten();
         let work = move || {
-            let result = job.run(|stage| {
+            let progress = |stage| {
                 let Ok(mut s) = p.lock() else { return false };
                 s.stage = stage;
                 !s.cancel
-            });
+            };
+            let result = match target {
+                Some(mb) => job.run_to_size(mb as usize * 1_000_000, progress),
+                None => job.run(progress),
+            };
             if let Ok(mut s) = p.lock() {
                 s.result = Some(result);
             }

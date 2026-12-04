@@ -125,6 +125,15 @@ impl PdfCraftApp {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = path;
+            if crate::android_clipboard::hosted() {
+                // Android takes the snapshot and acknowledges the real write. Sending
+                // bytes and marking them clean here would skip both that receipt and
+                // the check for restored sensitive content.
+                crate::android::post_parent(&serde_json::json!({
+                    "type": "pdfcraft:save", "name": name, "saveAs": matches!(target, SaveTarget::As)
+                }));
+                return false;
+            }
             if !self.flatten_fill_sign_for_save(id) {
                 return false;
             }
@@ -366,8 +375,8 @@ pub(crate) fn is_mail_temp_copy(path: &str) -> bool {
 /// Whether `view` holds content that a saved or delivered Apply redactions removed: a saved step
 /// is undone, cannot be redone, or (in the web build) fewer steps are in effect than were
 /// delivered.
-fn restores_saved_redactions(view: &crate::DocView) -> bool {
-    view.redactions_undone_after_save > 0 || view.saved_redactions_cut_off || view.redactions_applied < view.redactions_downloaded
+pub(crate) fn restores_saved_redactions(view: &crate::DocView) -> bool {
+    crate::mobile_delivery::restored_redactions(view.redactions_applied, view.redactions_downloaded, view.redactions_undone_after_save, view.saved_redactions_cut_off)
 }
 
 /// `name` without the `_Redacted` that [`pdfcraft_engine::redacted_file_name`] adds before the
@@ -482,7 +491,7 @@ fn download_file(name: &str, bytes: &[u8], grouped: bool, attachment: bool) -> R
     if bytes.len() > 64 * 1024 * 1024 {
         return Err("file exceeds 64 MB".into());
     }
-    if post_file_to_parent(name, bytes, grouped, attachment) {
+    if post_file_to_parent(name, bytes, grouped, attachment, None) {
         return Ok(());
     }
     let err = |e: wasm_bindgen::JsValue| format!("{e:?}");
@@ -503,7 +512,7 @@ fn download_file(name: &str, bytes: &[u8], grouped: bool, attachment: bool) -> R
 
 /// Hand `bytes` to the embedding page. Returns false when this window has no other parent.
 #[cfg(target_arch = "wasm32")]
-fn post_file_to_parent(name: &str, bytes: &[u8], grouped: bool, attachment: bool) -> bool {
+pub(crate) fn post_file_to_parent(name: &str, bytes: &[u8], grouped: bool, attachment: bool, receipt: Option<u32>) -> bool {
     let Some(window) = web_sys::window() else { return false };
     let Ok(Some(parent)) = window.parent() else { return false };
     if parent == window {
@@ -514,6 +523,7 @@ fn post_file_to_parent(name: &str, bytes: &[u8], grouped: bool, attachment: bool
     let buffer = array.buffer();
     let message = js_sys::Object::new();
     let set = |key: &str, value: &wasm_bindgen::JsValue| js_sys::Reflect::set(&message, &key.into(), value).is_ok();
+    if let Some(receipt) = receipt && !set("receipt", &receipt.into()) { return false; }
     if !set("type", &"craft:file".into()) || !set("name", &name.into()) || !set("attachment", &attachment.into()) || !set("groupedImages", &grouped.into()) || !set("bytes", &buffer) {
         return false;
     }

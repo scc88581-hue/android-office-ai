@@ -14,7 +14,7 @@ pub use save::PendingLock;
 #[cfg(not(target_arch = "wasm32"))]
 pub use save::PendingOverwrite;
 #[cfg(target_arch = "wasm32")]
-pub(crate) use save::{download, download_attachment, download_image_file};
+pub(crate) use save::{download, download_attachment, download_image_file, post_file_to_parent, restores_saved_redactions};
 #[doc(hidden)]
 pub use save::download_mime_type;
 #[cfg(not(target_arch = "wasm32"))]
@@ -277,7 +277,10 @@ impl PdfCraftApp {
                     re_resolve_image_selection(view, *page, &target, ambiguous_before, &page_images);
                 }
                 if std::mem::take(&mut view.comments.tool_done) && !self.comment_prefs.pinned {
-                    self.quick_tool = crate::QuickTool::Select;
+                    self.quick_tool = if view.mobile_modes && view.pin_page_thumb {
+                        view.object_mode = view.mobile_return_to_objects;
+                        if view.object_mode { crate::QuickTool::EditText } else { crate::QuickTool::AddText }
+                    } else { crate::QuickTool::Select };
                 }
                 // Text saved as typed but drawn with `?` (its font can't draw it), or pages whose
                 // own backdrop stays off, or places applied redactions left holding the removed text
@@ -1118,7 +1121,7 @@ impl PdfCraftApp {
 
     /// When the preference is on, bake Fill & Sign marks before the bytes are written.
     /// Returns false when the document is not allowed to change (nothing is written).
-    fn flatten_fill_sign_for_save(&mut self, id: pdfcraft_engine::DocId) -> bool {
+    pub(crate) fn flatten_fill_sign_for_save(&mut self, id: pdfcraft_engine::DocId) -> bool {
         if !self.flatten_fill_sign_on_save {
             return true;
         }

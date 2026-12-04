@@ -231,6 +231,18 @@ impl Reader<'_> {
         self.pc.major_font = self.doc.settings.major_font.clone();
         self.pc.minor_font = self.doc.settings.minor_font.clone();
         self.pc.theme = self.doc.settings.theme_colors.clone();
+        // Keep unmodelled script faces and effects for standalone imported themes.
+        if self.pkg.rels(path).list.is_empty() {
+            if let Some(bytes) = self.pkg.get(path) {
+                let baseline = crate::write::theme_xml(&self.doc);
+                self.doc.passthrough.insert(crate::package::THEME_BASE.into(), Arc::new(baseline));
+                self.doc.passthrough.insert(crate::package::THEME_ORIG.into(), Arc::new(bytes.to_vec()));
+            }
+        } else if self.keep_part_tree(path) {
+            let baseline = crate::write::theme_xml(&self.doc);
+            self.doc.passthrough.insert(crate::package::THEME_BASE.into(), Arc::new(baseline));
+            self.doc.passthrough.insert(crate::package::THEME_PART.into(), Arc::new(path.as_bytes().to_vec()));
+        }
     }
 
     /// `w:settings/w:clrSchemeMapping`: which scheme colour text1, background1… stand for. Also

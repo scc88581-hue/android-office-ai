@@ -104,6 +104,7 @@ pub struct Show {
     pub ended: bool,
     /// The slide whose media was last started (auto-play runs once per visit).
     media_slide: Option<usize>,
+    media_origin: std::collections::HashMap<ShapeId, usize>,
     /// The slide shown before the current one (the Last Slide Viewed action).
     last_viewed: Option<usize>,
     /// Click areas on slide `.0`, in slide points: hyperlinks and shape actions, and the slide's
@@ -279,6 +280,7 @@ impl Show {
             last_swipe: f64::NEG_INFINITY,
             ended: false,
             media_slide: None,
+            media_origin: Default::default(),
             last_viewed: None,
             links: None,
             media_clock: None,

@@ -17,7 +17,7 @@ fn spoke(cen: Point, r: f64, i: usize, n: usize, frac: f64) -> Point {
     Point::new(cen.x + r * frac * a.cos(), cen.y + r * frac * a.sin())
 }
 
-pub fn draw(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, text_col: Rgba) {
+pub fn draw(ctx: &mut crate::chart::ChartCanvas, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, text_col: Rgba) {
     let n = c.categories.len().max(c.series.iter().map(|s| s.values.len()).max().unwrap_or(0));
     if n < 3 {
         // Fewer than three spokes make no polygon; PowerPoint draws a line, we draw nothing.

@@ -607,6 +607,7 @@ pub struct DocView {
     pub(crate) trimmed_scroll_x: Option<f32>,
     pub(crate) pin_page_thumb: bool,
     pub(crate) object_mode: bool,
+    pub(crate) mobile_return_to_objects: bool,
     pub(crate) paste_target: Option<(usize, [f64; 2])>,
     pub(crate) toggle_reading_bars: bool,
     pub(crate) reading_note: Option<(bool, String)>,
@@ -1118,6 +1119,7 @@ impl DocView {
             trimmed_scroll_x: None,
             pin_page_thumb: false,
             object_mode: false,
+            mobile_return_to_objects: false,
             paste_target: None,
             toggle_reading_bars: false,
             reading_note: None,
@@ -4023,7 +4025,7 @@ pub fn document_area(app: &mut PdfCraftApp, index: usize, ui: &mut egui::Ui) {
         tool = QuickTool::Select;
     }
     // Text: each click on the page starts a box (#74); Done in the editor goes back to selecting.
-    if text_done && tool == QuickTool::AddText {
+    if text_done && tool == QuickTool::AddText && !(view.mobile_modes && view.pin_page_thumb) {
         tool = QuickTool::Select;
     }
     // One field, then back to selecting (Acrobat's default without "Keep tools pinned").

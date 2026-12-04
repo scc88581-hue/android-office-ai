@@ -379,6 +379,7 @@ pub fn notes_page(app: &mut SlideApp, ui: &mut Ui) {
     let Some(st) = app.session.active() else { return };
     let doc = st.doc.clone();
     let idx = st.selection.slide;
+    let Some(slide) = doc.slides.get(idx) else { return };
     let page_h = (avail.height() - 40.0).min((avail.width() - 24.0) * 11.0 / 8.5).max(1.0);
     let page_w = page_h * 8.5 / 11.0;
     let page = Rect::from_center_size(avail.center(), vec2(page_w, page_h));
@@ -411,34 +412,25 @@ pub fn notes_page(app: &mut SlideApp, ui: &mut Ui) {
     ui.painter().rect_stroke(srect, CornerRadius::ZERO, Stroke::new(1.0, Color32::GRAY), egui::StrokeKind::Outside);
     let notes_rect = to_screen((notes_box.x0, notes_box.y0, notes_box.x1, notes_box.y1));
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(notes_rect));
-    // A draft belongs to this document and to the notes it started from (#413): another document,
-    // a reorder or an undo that changes them drops it.
-    let id = egui::Id::unique(("notespage", st.uid, idx));
-    let edit_id = egui::Id::unique(("notespage-edit", idx));
+    // The notes page and pane share the same draft that the host checks before saving.
+    let uid = st.uid;
+    let edit_id = egui::Id::unique(("notespage-edit", uid, slide.id.0));
     let focused = child.ctx().memory(|m| m.has_focus(edit_id));
-    let notes_of = |app: &SlideApp| app.session.active().and_then(|st| st.doc.slides.get(idx)).map(|s| s.notes.clone()).unwrap_or_default();
-    let notes = notes_of(app);
-    let stored: Option<(deckcraft_model::text::TextBody, crate::notes::Draft)> = child.data_mut(|d| d.get_temp(id));
-    let mut draft = stored.filter(|(base, _)| *base == notes).map(|(_, d)| d);
-    // Save an edited draft once the field has lost focus, before anything reloads it.
-    if !focused && let Some(d) = draft.as_mut().filter(|d| d.edited) {
-        d.edited = app.run("slide.notes", json!({"body": d.body, "index": idx})).is_err();
+    let notes = &slide.notes;
+    if app.notes_buf.0 != uid || app.notes_buf.1 != idx {
+        if app.flush_notes_draft().is_err() { return; }
+        app.notes_buf = (uid, idx, crate::notes::Draft::new(notes));
+    } else if !app.notes_buf.2.edited && !focused && &app.notes_buf.2.body != notes {
+        app.notes_buf.2 = crate::notes::Draft::new(notes);
     }
-    let notes = notes_of(app);
-    let mut draft = draft.filter(|d| focused || d.edited || d.body == notes).unwrap_or_else(|| crate::notes::Draft::new(&notes));
     let look = crate::notes::Look { size: 14.0, color: Some(Color32::from_gray(30)) };
     let width = notes_rect.width();
-    let r = crate::notes::editor(&mut child, &mut draft, &look, |e| {
+    let r = crate::notes::editor(&mut child, &mut app.notes_buf.2, &look, |e| {
         e.id(edit_id).hint_text(tr("Click to add text")).desired_width(width).desired_rows(12).frame(egui::Frame::NONE)
     })
     .response
     .response;
-    if (r.lost_focus() || step != 0) && draft.edited {
-        draft.edited = app.run("slide.notes", json!({"body": draft.body, "index": idx})).is_err();
-        if draft.edited { step = 0; }
-    }
-    let base = notes_of(app);
-    child.data_mut(|d| d.insert_temp(id, (base, draft)));
+    if (r.lost_focus() || step != 0) && app.flush_notes_draft().is_err() { step = 0; }
     if step > 0 {
         let _ = app.run("slide.next", json!({}));
     }
@@ -554,14 +546,14 @@ fn outline_slide(app: &mut SlideApp, ui: &mut Ui, t: &Tokens, i: usize, s: &deck
         let id = egui::Id::unique(("ol-title", s.id.0));
         let cur_title = s.title();
         let mut v: String = ui.data_mut(|d| d.get_temp(id).unwrap_or_else(|| cur_title.clone()));
+        let Some(tid) = title_shape else {
+            if ui.selectable_label(i == cur, tr("Untitled slide")).clicked() { *new_slide = Some(i); }
+            return;
+        };
         let resp = ui.add(
             egui::TextEdit::singleline(&mut v).hint_text(tr("Slide title")).font(theme::bold(14.0)).frame(egui::Frame::NONE).desired_width(f32::INFINITY),
         );
-        if let Some(tid) = title_shape {
-            outline_edit(app, ui, &resp, i, cur, tid, &v, &cur_title, pending, new_slide);
-        } else if resp.gained_focus() {
-            *new_slide = Some(i);
-        }
+        outline_edit(app, ui, &resp, i, cur, tid, &v, &cur_title, pending, new_slide);
         if !resp.has_focus() {
             ui.data_mut(|d| d.remove::<String>(id));
         } else {

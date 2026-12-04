@@ -295,7 +295,7 @@ class ShelfViewModel(private val container: AppContainer) : ViewModel() {
     private fun newDocumentName(format: com.tools123.epubreader.data.document.BookFormat): String {
         val base = uiText.get(R.string.ui_untitled)
         val ext = format.storageExtension
-        val taken = _state.value.books.mapTo(HashSet()) { it.title }
+        val taken = _state.value.books.mapTo(HashSet()) { java.io.File(it.filePath).name }
         var candidate = "$base.$ext"
         var n = 2
         while (candidate in taken) {

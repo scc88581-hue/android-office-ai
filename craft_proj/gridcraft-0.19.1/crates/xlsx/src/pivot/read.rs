@@ -351,6 +351,13 @@ fn read_table(cx: &mut Ctx<'_>, x: &El, cache: &CacheIn, id: u32) -> Option<Pivo
                 (None, Some("percentOfTotal")) => PivotShowAs::PercentOfGrandTotal,
                 (None, Some("percentOfCol")) => PivotShowAs::PercentOfColumnTotal,
                 (None, Some("percentOfRow")) => PivotShowAs::PercentOfRowTotal,
+                (None, Some(mode @ ("difference" | "percentDiff")))
+                    if d.attr_u32("baseItem") == Some(1048828)
+                        && d.attr_u32("baseField").and_then(|i| cache.fields.get(i as usize))
+                            .zip(pt.rows.first()).is_some_and(|(base, row)| base.name.eq_ignore_ascii_case(&row.source_col)) =>
+                {
+                    if mode == "difference" { PivotShowAs::DifferenceFromPrevious } else { PivotShowAs::PercentDifferenceFromPrevious }
+                }
                 (None, Some("runTotal")) => PivotShowAs::RunningTotal,
                 (None, Some(other)) => {
                     cx.warn(format!("PivotTable show-values-as {other} is not supported"));

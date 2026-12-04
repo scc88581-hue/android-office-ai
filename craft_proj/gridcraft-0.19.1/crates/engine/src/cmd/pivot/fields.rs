@@ -531,6 +531,9 @@ pub(super) fn value_settings(s: &mut Session, p: &Json) -> Result<Json> {
             v.name = n.to_string();
         }
         if let Some(sa) = show {
+            if pt.rows.is_empty() && matches!(sa, PivotShowAs::DifferenceFromPrevious | PivotShowAs::PercentDifferenceFromPrevious) {
+                return Err(bad(C, "Add a row field before comparing its previous item."));
+            }
             v.show_as = sa;
         }
         match &fmt {

@@ -107,12 +107,35 @@ pub(crate) fn show(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog) -> bool {
                     for (label, key, on) in [
                         ("Chart Title", "title", chart.title.as_ref().is_none_or(|s|!s.is_empty())),
                         ("Data Labels","dataLabels",chart.data_labels), ("Data Table","dataTable",chart.data_table.is_some()),
-                        ("Gridlines","gridlines",chart.gridlines), ("Axis Titles","axisTitles",chart.x_title.is_some() || chart.y_title.is_some()),
-                        ("Trendline","trendline",chart.series.iter().any(|s|!s.trendlines.is_empty()))] {
+                        ("Gridlines","gridlines",chart.gridlines), ("Axis Titles","axisTitles",chart.x_title.is_some() || chart.y_title.is_some())] {
                         if row(ui,app.ui.language.tr(label),on) {
                             params = Some(json!({"element":key,"on":!on}));
                         }
                     }
+                    let lang = app.ui.language;
+                    ui.collapsing(lang.tr("Trendline"), |ui| {
+                        for (i,series) in chart.series.iter().enumerate() {
+                            if series.trendlines.is_empty() && !gridcraft_chart::supports_trendline(gridcraft_chart::series_plot_kind(chart,i)) { continue; }
+                            ui.push_id(i, |ui| {
+                                ui.strong(series.name.clone().unwrap_or_else(|| format!("{} {}",lang.tr("Series"),i+1)));
+                                for (index,line) in series.trendlines.iter().enumerate() {
+                                    use gridcraft_engine::model::TrendlineKind::*;
+                                    let kind = match line.kind {
+                                        Linear => "Linear", Exponential => "Exponential", Logarithmic => "Logarithmic",
+                                        Polynomial(_) => "Polynomial", Power => "Trendline|Power", MovingAverage(_) => "Moving Average",
+                                    };
+                                    let label = line.name.as_deref().unwrap_or_else(|| lang.tr(kind));
+                                    if row(ui, &format!("{} · {} ({})",lang.tr("Remove"),label,index+1),false) {
+                                        params = Some(json!({"element":"trendline","on":false,"series":i,"trendlineIndex":index}));
+                                    }
+                                }
+                                if gridcraft_chart::supports_trendline(gridcraft_chart::series_plot_kind(chart,i)) &&
+                                    row(ui,&format!("{} · {}",lang.tr("Add"),lang.tr("Linear")),false) {
+                                    params = Some(json!({"element":"trendline","on":true,"series":i,"type":"linear"}));
+                                }
+                            });
+                        }
+                    });
                 }
                 "chart.formatSelection" => {
                     ui.push_id((sh.uid.get(),chart.id), |ui| {

@@ -41,15 +41,12 @@ pub(super) fn chart(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(cats) = p.get("categories").and_then(Value::as_array) {
         c.categories = cats.iter().map(|v| v.as_str().map(String::from).unwrap_or_else(|| v.to_string())).collect();
     }
-    if let Some(series) = p.get("series").and_then(Value::as_array) {
-        c.series = series
-            .iter()
-            .map(|sv| deckcraft_model::chart::Series {
-                name: sv.get("name").and_then(Value::as_str).unwrap_or("Series").to_string(),
-                values: sv.get("values").and_then(Value::as_array).map(|a| a.iter().map(Value::as_f64).collect()).unwrap_or_default(),
-                ..Default::default()
-            })
-            .collect();
+    if let Some(series) = chart_series(p, "insert.chart")? {
+        c.series = series.iter().map(|input| {
+            let mut series = deckcraft_model::chart::Series { name: "Series".into(), ..Default::default() };
+            input.apply(&mut series);
+            series
+        }).collect();
     }
     if let Some(t) = p.get("title") {
         c.title = t.as_str().map(String::from);
@@ -75,6 +72,8 @@ fn with_chart(s: &mut Session, p: &Value, cmd: &str, f: impl Fn(&mut Chart) -> R
 pub(super) fn chart_type_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let k = chart_type(str_param(p, "type").unwrap_or("column"));
     with_chart(s, p, "chart.type", |c| {
+        if c.kind == k { return Ok(()); }
+        if c.has_source_workbook() { return Err(bad("chart.type", "Changing this chart type would detach its source workbook.")); }
         c.kind = k;
         c.vary_colors =
             matches!(k, ChartType::Pie | ChartType::Doughnut | ChartType::Funnel | ChartType::Treemap | ChartType::Sunburst | ChartType::Waterfall)
@@ -87,20 +86,37 @@ pub(super) fn chart_type_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     })
 }
 
+// Optional columns preserve import-only fields and XY/size data on edits from older clients.
+// JSON decoding distinguishes a legitimate null point from an invalid string or object.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SeriesEdit {
+    name: Option<String>,
+    values: Option<Vec<Option<f64>>>,
+    x_values: Option<Vec<Option<f64>>>,
+    sizes: Option<Vec<Option<f64>>>,
+}
+
+impl SeriesEdit {
+    fn apply(&self, series: &mut deckcraft_model::chart::Series) {
+        if let Some(name) = &self.name { series.name.clone_from(name); }
+        if let Some(values) = &self.values { series.values.clone_from(values); }
+        if let Some(xs) = &self.x_values { series.x_values.clone_from(xs); }
+        if let Some(sizes) = &self.sizes { series.sizes.clone_from(sizes); }
+    }
+}
+
+fn chart_series(p: &Value, cmd: &str) -> Result<Option<Vec<SeriesEdit>>> {
+    p.get("series").map(|input| serde::Deserialize::deserialize(input)
+        .map_err(|_| bad(cmd, "chart points must be finite numbers or null"))).transpose()
+}
+
 pub(super) fn chart_data(s: &mut Session, p: &Value) -> Result<Value> {
     let cats: Option<Vec<String>> = p
         .get("categories")
         .and_then(Value::as_array)
         .map(|a| a.iter().map(|v| v.as_str().map(String::from).unwrap_or_else(|| v.to_string())).collect());
-    let series: Option<Vec<deckcraft_model::chart::Series>> = p.get("series").and_then(Value::as_array).map(|a| {
-        a.iter()
-            .map(|sv| deckcraft_model::chart::Series {
-                name: sv.get("name").and_then(Value::as_str).unwrap_or("Series").to_string(),
-                values: sv.get("values").and_then(Value::as_array).map(|v| v.iter().map(Value::as_f64).collect()).unwrap_or_default(),
-                ..Default::default()
-            })
-            .collect()
-    });
+    let series = chart_series(p, "chart.data")?;
     let levels: Option<Vec<Vec<String>>> = p.get("levels").and_then(Value::as_array).map(|a| {
         a.iter()
             .take(deckcraft_model::chart::MAX_LEVELS)
@@ -110,26 +126,29 @@ pub(super) fn chart_data(s: &mut Session, p: &Value) -> Result<Value> {
             .collect()
     });
     with_chart(s, p, "chart.data", |c| {
+        let updated = series.as_ref().map(|edits| {
+            edits.iter().enumerate().map(|(i, edit)| {
+                let mut next = c.series.get(i).cloned().unwrap_or_default();
+                edit.apply(&mut next);
+                next
+            }).collect::<Vec<_>>()
+        });
+        let changed = cats.as_ref().is_some_and(|v| v != &c.categories)
+            || levels.as_ref().is_some_and(|v| v != &c.category_levels)
+            || updated.as_ref().is_some_and(|v| v != &c.series);
+        if !changed {
+            return Ok(());
+        }
+        if c.has_source_workbook() {
+            return Err(bad("chart.data", "Edit the linked workbook to change this chart's data. Its original workbook has been preserved."));
+        }
         if let Some(cs) = &cats {
             c.categories = cs.clone();
         }
         if let Some(l) = &levels {
             c.category_levels = l.clone();
         }
-        if let Some(se) = &series {
-            // Keep series formatting by position.
-            let old = std::mem::take(&mut c.series);
-            c.series = se
-                .iter()
-                .enumerate()
-                .map(|(i, n)| {
-                    let mut x = old.get(i).cloned().unwrap_or_default();
-                    x.name = n.name.clone();
-                    x.values = n.values.clone();
-                    x
-                })
-                .collect();
-        }
+        if let Some(updated) = updated { c.series = updated; }
         c.raw = None;
         Ok(())
     })
@@ -188,6 +207,7 @@ pub(super) fn chart_options(s: &mut Session, p: &Value) -> Result<Value> {
         }
     };
     with_chart(s, p, "chart.options", |c| {
+        if c.has_source_workbook() { return Err(bad("chart.options", "Changing these options would detach the chart's source workbook.")); }
         if let Some(t) = &text_color {
             c.text_color = t.clone();
         }

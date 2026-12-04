@@ -243,15 +243,8 @@ impl Session {
 
     /// Type text: into the text being edited, or (a shape selected) start editing it.
     pub fn type_text(&mut self, text: &str) -> Result<Value> {
-        let st = self.doc()?;
-        if st.selection.text.is_none() {
-            let Some(id) = st.selection.shapes.first().copied() else { return Ok(json!({"handled": false})) };
-            if st.selection.shapes.len() != 1 {
-                return Ok(json!({"handled": false}));
-            }
-            // Typing on a selected shape replaces its text (PowerPoint behaviour).
-            self.execute("text.edit", &json!({"id": id}))?;
-            self.execute("text.selectAll", &json!({}))?;
+        if !self.start_typing(text)? {
+            return Ok(json!({"handled": false}));
         }
         self.execute("text.insert", &json!({"text": text}))
     }
@@ -297,7 +290,9 @@ impl Session {
             return Ok(true);
         }
         let Some(id) = st.selection.shapes.first().copied() else { return Ok(false) };
-        if st.selection.shapes.len() != 1 || text.is_empty() {
+        if st.selection.shapes.len() != 1 || text.is_empty() || !st.shape(id).is_some_and(|s|
+            !s.locked && matches!(s.kind, deckcraft_model::ShapeKind::Shape | deckcraft_model::ShapeKind::Connector { .. })
+        ) {
             return Ok(false);
         }
         self.execute("text.edit", &json!({"id": id}))?;

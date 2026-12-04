@@ -8,8 +8,8 @@
     <script src="../../locale.js"></script>
   
 <script type="module">
-import init, * as bindings from './deckcraft-web-e5c388a4b61be5df.js';
-const wasm = await init({ module_or_path: './deckcraft-web-510ffa3c683abb7f_bg.wasm' });
+import init, * as bindings from './deckcraft-web-87f78742ef88547b.js';
+const wasm = await init({ module_or_path: './deckcraft-web-5076d9aab849f878_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -27,7 +27,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     #deckcraft_loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #b8b8b8; font: 14px system-ui, sans-serif; pointer-events: none; }
   </style>
-<link rel="modulepreload" href="./deckcraft-web-e5c388a4b61be5df.js" crossorigin="anonymous"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous"><link rel="preload" href="./deckcraft-web-510ffa3c683abb7f_bg.wasm" crossorigin="anonymous" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./deckcraft-web-87f78742ef88547b.js" crossorigin="anonymous"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous"><link rel="preload" href="./deckcraft-web-5076d9aab849f878_bg.wasm" crossorigin="anonymous" as="fetch" type="application/wasm"></head>
 <body>
   <div id="deckcraft-stage"><canvas id="deckcraft_canvas"></canvas></div>
   <div id="deckcraft_loading">Loading DeckCraft&hellip;</div>

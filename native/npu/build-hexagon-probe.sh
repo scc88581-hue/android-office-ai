@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Independent build directory; never replaces the APK's CPU libraries.
 set -euo pipefail
-SRC=${SRC:?Set SRC to your llama.cpp checkout}
-NDK=${NDK:-${ANDROID_NDK_HOME:?Set NDK or ANDROID_NDK_HOME}}
-SDK=${SDK:?Set SDK to your Hexagon SDK directory}
-BUILD=${BUILD:-${TMPDIR:-/tmp}/build-hexagon-probe}
+SRC=${SRC:-/home/administrator/llm/llama.cpp}
+NDK=${NDK:-/home/administrator/llm/android-ndk-r27c}
+SDK=${SDK:-/home/administrator/llm/hexagon-sdk-6.7-probe/6.7.0.0}
+BUILD=${BUILD:-/home/administrator/llm/build-hexagon-probe}
 cmake -S "$SRC" -B "$BUILD" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \

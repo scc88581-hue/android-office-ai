@@ -495,6 +495,10 @@ impl Default for Chart {
 }
 
 impl Chart {
+    pub fn has_source_workbook(&self) -> bool {
+        self.kept.rels.iter().any(|rel| rel.rel_type.ends_with("/package") || rel.rel_type.ends_with("/externalLinkPath"))
+    }
+
     fn sample_treemap_sunburst(kind: ChartType) -> Self {
         let mut c = Chart {
             kind,

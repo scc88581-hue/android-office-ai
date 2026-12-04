@@ -101,6 +101,13 @@ impl<'d> EmbedWriter<'d> {
         }
     }
 
+    pub(super) fn imported_theme(&mut self, rels: &mut PartRels) -> bool {
+        let Some(root) = self.passthrough.get(crate::package::THEME_PART).and_then(|v| std::str::from_utf8(v).ok()) else { return false };
+        let Some(part) = self.copy_tree(root, &mut HashMap::new(), &mut Vec::new()) else { return false };
+        rels.add(rt::THEME, &relative(STORY_PART, &part), false);
+        true
+    }
+
     /// Write the font table kept from a file, with the fonts it embeds, relating it from `rels`.
     pub fn font_table(&mut self, rels: &mut PartRels, _doc: &wordcraft_doc::Document) -> Result<(), crate::DocxError> {
         let mut written = Vec::new();

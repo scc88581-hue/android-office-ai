@@ -84,6 +84,7 @@ pub(super) fn media_options(s: &mut Session, p: &Value) -> Result<Value> {
                 m.rewind = v;
             }
             if let Some(v) = bool_param(p, "acrossSlides") {
+                if m.play_across_slides != v { m.playback_slide_count = None; }
                 m.play_across_slides = v;
             }
             if let Some(v) = bool_param(p, "hide") {

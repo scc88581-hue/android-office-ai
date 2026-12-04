@@ -203,7 +203,11 @@ pub(super) fn notices(
         // Push buttons alone (LaTeX `animate` frames, navigation buttons) leave nothing to fill in.
         Some((
             "text-cursor-input",
-            crate::i18n::fmt(tl!("This document contains {n} interactive form fields."), &[("n", &info.fields.len().to_string())]),
+            if info.fields.len() == 1 {
+                tl!("This document contains 1 interactive form field.").to_string()
+            } else {
+                crate::i18n::fmt(tl!("This document contains {n} interactive form fields."), &[("n", &info.fields.len().to_string())])
+            },
             true,
         ))
     } else {

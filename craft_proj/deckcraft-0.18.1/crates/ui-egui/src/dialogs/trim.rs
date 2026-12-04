@@ -36,17 +36,21 @@ impl TrimSeed {
     }
 }
 
-/// The first selected audio or video. Other shapes in the selection are skipped. No media means
-/// the old zeros, which OK then stores.
+/// An empty field denotes a mixed selection; keeping it empty leaves each clip untouched.
 pub(super) fn trim_seed(st: Option<&deckcraft_engine::DocState>) -> TrimSeed {
     let Some(st) = st else { return TrimSeed::zeros() };
-    st.selected_shapes()
-        .into_iter()
-        .find_map(|sh| match &sh.kind {
-            deckcraft_model::ShapeKind::Media(m) => Some(TrimSeed::from_clip(m)),
-            _ => None,
-        })
-        .unwrap_or_else(TrimSeed::zeros)
+    let mut clips = st.selected_shapes().into_iter().filter_map(|sh| match &sh.kind {
+        deckcraft_model::ShapeKind::Media(m) => Some(TrimSeed::from_clip(m)),
+        _ => None,
+    });
+    let Some(mut seed) = clips.next() else { return TrimSeed::zeros() };
+    for clip in clips {
+        if seed.start != clip.start { seed.start.clear(); }
+        if seed.end != clip.end { seed.end.clear(); }
+        if seed.fade_in != clip.fade_in { seed.fade_in.clear(); }
+        if seed.fade_out != clip.fade_out { seed.fade_out.clear(); }
+    }
+    seed
 }
 
 #[cfg(test)]
@@ -93,5 +97,22 @@ mod trim_media_tests {
         assert_eq!(seed.end, "0.25");
         assert_eq!(seed.fade_in, "0.333");
         assert_eq!(seed.fade_out, "1");
+    }
+
+    #[test]
+    fn two_clips_keep_different_times_when_dialog_is_confirmed_untouched() {
+        let mut doc = Presentation::default();
+        let slide = Arc::make_mut(&mut doc.slides[0]);
+        for (id, start) in [(901, 1250), (902, 2750)] {
+            let mut shape = slide.shapes[0].clone();
+            shape.id = ShapeId(id);
+            shape.kind = ShapeKind::Media(MediaClip { trim_start_ms: start, ..Default::default() });
+            slide.shapes.push(shape);
+        }
+        let mut st = deckcraft_engine::DocState::new(doc, None, "t".into());
+        st.selection.shapes = vec![ShapeId(901), ShapeId(902)];
+        let seed = trim_seed(Some(&st));
+        assert_eq!(seed.start, "", "mixed values must never be offered as a shared value");
+        assert_eq!(seed.end, "0");
     }
 }

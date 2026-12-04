@@ -52,7 +52,7 @@ class FileConversions(
     private val outDir = File(appContext.cacheDir, "converted").apply { mkdirs() }
 
 
-    suspend fun convert(book: BookEntity, kind: Conversion): ConvertedFile = withContext(Dispatchers.IO) {
+    suspend fun convert(book: BookEntity, kind: Conversion, imageDpi: Int = 144): ConvertedFile = withContext(Dispatchers.IO) {
         val source = File(book.filePath)
         val base = safeName(book.title)
         when (kind) {
@@ -65,7 +65,7 @@ class FileConversions(
             }
             Conversion.PDF_TO_IMAGES -> {
                 val file = File(outDir, "$base-pages.zip")
-                CraftDocumentTools.pageImages(appContext, source, file, long = false)
+                CraftDocumentTools.pageImages(appContext, source, file, long = false, dpi = imageDpi)
                 ConvertedFile(file, "application/zip", "$base-pages.zip", onShelf = false)
             }
             Conversion.PDF_TO_LONG_IMAGE -> {

@@ -2,6 +2,88 @@
 
 use wordcraft_doc::Document;
 
+#[cfg(test)]
+mod output_directory_tests {
+    use super::*;
+    use wordcraft_doc::{InlineObject, Path, StoryRef};
+
+    #[test]
+    fn a_locked_imported_directory_protects_nested_cached_fields() {
+        let mut doc = Document::from_text("\n\nOld cached heading\n\nReal heading");
+        for (index, locked) in [(0, true), (2, false)] {
+            doc.para_mut(StoryRef::Body, &Path::top(index))
+                .unwrap()
+                .insert_object(0, InlineObject::FieldStart { instr: r#"TOC \o "1-3""#.into(), locked, dirty: false }, &Default::default())
+                .unwrap();
+            doc.para_mut(StoryRef::Body, &Path::top(index + 1)).unwrap().insert_object(0, InlineObject::FieldEnd, &Default::default()).unwrap();
+        }
+        let p = doc.para_mut(StoryRef::Body, &Path::top(0)).unwrap();
+        p.insert_object(
+            p.len(),
+            InlineObject::Field {
+                instr: "REF MissingBookmark".into(),
+                result: "Frozen heading".into(),
+                locked: false,
+                dirty: false,
+                code: false,
+                form: String::new(),
+            },
+            &Default::default(),
+        )
+        .unwrap();
+        doc.para_mut(StoryRef::Body, &Path::top(4)).unwrap().props.style = Some("Heading1".into());
+        let out = pdf_output_document(&doc).unwrap().unwrap();
+        let rendered = out.plain_text(StoryRef::Body);
+        assert!(rendered.contains("Frozen heading") && !rendered.contains("Old cached heading"), "{rendered}");
+        assert_eq!(rendered.matches("Real heading").count(), 2);
+    }
+
+    #[test]
+    fn refresh_each_unlocked_directory_and_preserve_locked_caches() {
+        let mut doc = Document::from_text("\n\n\n\n\nHeading\nFigure 1: Illustration");
+        let fields = [
+            (r#"TOC \o "1-3""#, true, "Frozen contents"),
+            (r#"TOC \c "Figure""#, true, "Frozen illustration list"),
+            (r#"TOC \o "1-3""#, false, "Old first contents"),
+            (r#"TOC \c "Figure""#, false, "Old illustration list"),
+            (r#"TOC \o "1-3""#, false, "Old second contents"),
+        ];
+        for (i, (instr, locked, result)) in fields.iter().enumerate() {
+            doc.para_mut(StoryRef::Body, &Path::top(i))
+                .unwrap()
+                .insert_object(
+                    0,
+                    InlineObject::Field {
+                        instr: (*instr).into(),
+                        result: (*result).into(),
+                        locked: *locked,
+                        dirty: false,
+                        code: false,
+                        form: String::new(),
+                    },
+                    &Default::default(),
+                )
+                .unwrap();
+        }
+        doc.para_mut(StoryRef::Body, &Path::top(5)).unwrap().props.style = Some("Heading1".into());
+        doc.para_mut(StoryRef::Body, &Path::top(6)).unwrap().props.style = Some("Caption".into());
+        let original = doc.plain_text(StoryRef::Body);
+        let out = pdf_output_document(&doc).unwrap().unwrap();
+        let rendered = out.plain_text(StoryRef::Body);
+        assert!(rendered.contains("Frozen contents") && rendered.contains("Frozen illustration list"));
+        assert!(!rendered.contains("Old "), "{rendered}");
+        assert_eq!(rendered.matches("Heading").count(), 3);
+        assert_eq!(rendered.matches("Figure 1: Illustration").count(), 2);
+        let exported = save("pdf", &doc, &Default::default()).unwrap().unwrap();
+        assert!(exported.starts_with(b"%PDF-"));
+        let session = crate::Session::new(doc.clone());
+        let (printed, _) = session.print_job_pdf(&serde_json::json!({})).unwrap();
+        assert!(printed.starts_with(b"%PDF-"));
+        assert_eq!(session.doc.plain_text(StoryRef::Body), original);
+        assert_eq!(doc.plain_text(StoryRef::Body), original);
+    }
+}
+
 /// Open a format other than plain text / JSON; files that give no page size (Markdown, HTML)
 /// start on `page`.
 pub fn open(ext: &str, bytes: &[u8], page: &wordcraft_doc::SectionProps) -> Option<Result<Document, String>> {
@@ -62,13 +144,42 @@ pub fn save(ext: &str, doc: &Document, opts: &crate::io::ExportOptions) -> Optio
         "xml" => Some(wordcraft_docx::write_flat(doc).map_err(|e| e.to_string())),
         "png" => Some(render_png(doc, 0, 2.0, opts)),
         "pdf" => {
-            // Output shows the fields Word fills in as it prints (see `output_fields`).
-            let out = crate::cmd::references::output_fields(doc);
-            let doc = out.as_ref().unwrap_or(doc);
-            Some(crate::strict::export_pdf(doc, opts))
+            Some(pdf_output_document(doc).map_err(|err| err.to_string()).and_then(|out| crate::strict::export_pdf(out.as_ref().unwrap_or(doc), opts)))
         }
         other => wordcraft_formats::export_with(other, doc, &wordcraft_formats::ExportOptions { comments: opts.markup && opts.comments }),
     }
+}
+
+/// Prepare the same disposable document for PDF export and printing. A locked
+/// directory keeps its stored entries, independently of other directories.
+pub(crate) fn pdf_output_document(doc: &Document) -> Result<Option<Document>, crate::CmdError> {
+    use wordcraft_doc::InlineObject;
+    let out = crate::cmd::references::output_fields(doc);
+    let mut headings = 0;
+    let mut figures = 0;
+    for object in doc.body.iter().filter_map(|b| b.as_para()).flat_map(|p| &p.objects) {
+        if let InlineObject::Field { instr, locked: false, .. } | InlineObject::FieldStart { instr, locked: false, .. } = object {
+            let field = crate::cmd::references::FieldCode::parse(instr);
+            if field.name == "TOC" {
+                if field.is_table_of_figures() { figures += 1 } else { headings += 1 }
+            }
+        }
+    }
+    if headings + figures == 0 {
+        return Ok(out);
+    }
+    let mut copy = crate::Session::new(out.unwrap_or_else(|| doc.clone()));
+    // Once all lists occupy their new lengths, update page references using that pagination.
+    let passes = if headings + figures > 1 || figures > 0 { 2 } else { 1 };
+    for _ in 0..passes {
+        if figures > 0 {
+            crate::cmd::citations::update_figures(&mut copy)?;
+        }
+        if headings > 0 {
+            crate::cmd::references::update_output_tocs(&mut copy)?;
+        }
+    }
+    Ok(Some(copy.doc))
 }
 
 /// Render page `page` as PNG at `scale` px/pt. With Print Markup's comments the page has its

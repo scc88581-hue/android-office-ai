@@ -151,15 +151,17 @@ pub(crate) fn write_parts(doc: &Document, flavor: Flavor) -> Result<Vec<(String,
         &format!("{CT_WML}settings+xml"),
         settings_rels,
     );
-    rels.add(rt::THEME, "theme/theme1.xml", false);
-    push_part(
-        &mut entries,
-        &mut overrides,
-        "word/theme/theme1.xml",
-        theme_xml(doc),
-        "application/vnd.openxmlformats-officedocument.theme+xml",
-        PartRels::default(),
-    );
+    let current = theme_xml(doc);
+    let unchanged = doc.passthrough.get(crate::package::THEME_BASE).is_some_and(|base| base.as_slice() == current);
+    if !(unchanged && wr.embeds.imported_theme(&mut rels)) {
+        rels.add(rt::THEME, "theme/theme1.xml", false);
+        let original = doc.passthrough.get(crate::package::THEME_ORIG).filter(|_| unchanged);
+        push_part(
+            &mut entries, &mut overrides, "word/theme/theme1.xml",
+            original.map_or(current, |bytes| bytes.as_ref().clone()),
+            "application/vnd.openxmlformats-officedocument.theme+xml", PartRels::default(),
+        );
+    }
 
     wr.embeds.font_table(&mut rels, doc)?;
 

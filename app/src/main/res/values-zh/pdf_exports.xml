@@ -18,10 +18,15 @@
     <string name="remote_pdf_save">保存识别版 PDF</string>
     <string name="pdf_upload_confirming">正在等待服务器确认</string>
     <string name="pdf_upload_timeout">上传超时。点重试会先检查服务器是否已收到 PDF。</string>
-    <string name="pdf_comfort_reading">舒适阅读-epub</string>
+    <string name="pdf_comfort_reading">将此 PDF 转为 EPUB 阅读</string>
     <string name="pdf_crop_width_locked">阅读宽度已固定，可继续双指缩放</string>
     <string name="pdf_restore_width">恢复页面宽度</string>
     <string name="ocr_layout_hint">适合清晰的横排、单栏中英文印刷体。竖排古籍、手写稿、表格和多栏文档可能出现错字或阅读顺序错误。</string>
     <string name="pdf_previous_export">使用这份已有的导出文件？</string>
     <string name="pdf_dark_scan">深色 + 扫描反色</string>
+    <string name="craft_save_exit">保存并离开</string>
+    <string name="craft_discard_exit">放弃修改并离开</string>
+    <string name="pdf_show_controls_hint">轻点页面可再次显示工具栏</string>
+    <string name="craft_edit_beta">%1$s（测试版）</string>
+    <string name="pdf_restored_content_save_copy">撤销操作恢复了已脱敏的内容，请另存副本。</string>
 </resources>

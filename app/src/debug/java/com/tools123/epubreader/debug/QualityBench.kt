@@ -6,6 +6,7 @@ import android.webkit.WebView
 import com.tools123.epubreader.core.AppContainer
 import com.tools123.epubreader.data.offline.ModelResidency
 import com.tools123.epubreader.data.web.WebAnswerSink
+import com.tools123.epubreader.data.web.WebTextTranslator
 import com.tools123.epubreader.ui.browser.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -39,6 +40,7 @@ suspend fun qualityWeb(activity: Activity, c: AppContainer, say: (String) -> Uni
     val workScope = this
     val config = c.settings.apiConfig.first().copy(offlineTranslation = true, targetLanguage = "简体中文")
     val controller = BrowserWebViewController(BrowserScript.load(activity))
+    val translator = WebTextTranslator(c.offlineTranslation, cache = c.webTranslationCache)
     val jobs = mutableMapOf<String, Job>()
     var requests = 0
     var active = 0
@@ -54,7 +56,7 @@ suspend fun qualityWeb(activity: Activity, c: AppContainer, say: (String) -> Uni
                 val start = SystemClock.elapsedRealtime()
                 var first = -1L
                 try {
-                    c.webTranslator.translate(batch.pieces, config, object : WebAnswerSink {
+                    translator.translate(batch.pieces, config, object : WebAnswerSink {
                         override fun partial(pieceId: String, text: String) { if (first < 0) first = SystemClock.elapsedRealtime() - start; sink.partial(pieceId, text) }
                         override fun answered(answers: Map<String, String>) = sink.answered(answers)
                         override fun finish() = sink.finish()

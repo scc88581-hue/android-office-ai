@@ -354,19 +354,28 @@ fn kept_parts(pkg: &Package, pres_path: &str) -> Vec<deckcraft_model::KeptPart> 
         for r in doc.root.children_named("Relationship") {
             let (Some(ty), Some(target)) = (r.attr("Type"), r.attr("Target")) else { continue };
             if r.attr("TargetMode").is_some_and(|m| m.eq_ignore_ascii_case("external"))
-                || !KEPT_RELS.iter().any(|(t, root)| *t == ty && *root == from_root)
             {
                 continue;
             }
             let name = opc::resolve(&base, target);
-            if !keepable(&name) || out.iter().any(|k| k.name.eq_ignore_ascii_case(&name)) || out.len() >= 400 {
+            if out.len() >= 400 || out.iter().any(|k| k.name.eq_ignore_ascii_case(&name)) { continue; }
+            if opc::binary_metadata(&name, ty, from_root) {
+                if let (Some(data), Some(content_type)) = (pkg.get(&name), pkg.content_type(&name)) {
+                    out.push(KeptPart {
+                        name: pkg.original_name(&name).unwrap_or(&name).to_owned(),
+                        content_type, rel_type: ty.to_owned(), from_root,
+                        binary: Some(Arc::new(data.to_vec())), ..Default::default()
+                    });
+                }
                 continue;
             }
+            if !keepable(&name) || !KEPT_RELS.iter().any(|(t, root)| *t == ty && *root == from_root) { continue; }
             let Some(xml) = text(&name) else { continue };
             out.push(KeptPart {
                 content_type: pkg.content_type(&name).unwrap_or_default(),
                 name: name.clone(),
                 xml,
+                binary: None,
                 rel_type: ty.to_string(),
                 from_root,
             });

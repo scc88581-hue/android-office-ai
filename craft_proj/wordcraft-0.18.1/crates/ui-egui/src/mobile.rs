@@ -5,11 +5,13 @@ use serde_json::json;
 use wordcraft_layout::ViewMode;
 
 mod context;
+mod table_edit;
+#[path = "../../../../mobile_viewport.rs"]
+mod viewport;
 use context::phone_context_bar;
 
 pub(crate) fn narrow(ctx: &Context) -> bool {
-    let size = ctx.content_rect().size();
-    size.x <= 600.0 || (size.y <= 600.0 && ctx.input(|i| i.has_touch_screen()))
+    ctx.content_rect().width() <= 600.0 || (ctx.input(|i| i.has_touch_screen()) && viewport::layout_height(ctx) <= 600.0)
 }
 
 /// Width available to a narrow dialog, including when a parent scroll area offers extra room.
@@ -127,7 +129,7 @@ const TOOLS: &[(Group, &str, &[&str])] = &[
     (Group::Insert, "Insert", &["insert.picture", "insert.table", "insert.textBox", "insert.equation", "insert.blankPage", "insert.pageBreak", "insert.horizontalLine"]),
     (Group::Insert, "Header & Footer", &["insert.header", "insert.footer"]),
     (Group::Insert, "Content Controls", &["developer.richText","developer.plainText","developer.picture","developer.checkBox","developer.comboBox","developer.dropDown","developer.datePicker","developer.repeatingSection","developer.designMode","developer.properties"]),
-    (Group::Layout,"References",&["references.updateCaptions","references.updateFigures","references.updateIndex"]),
+    (Group::Layout,"References",&["references.updateCaptions","references.updateFigures","references.updateIndex","references.sources","references.bibliography"]),
     (Group::Insert, "Footnotes", &["references.footnote", "references.endnote"]),
     (
         Group::Home, "Paragraph",
@@ -153,7 +155,7 @@ const FORMS: &[(Group, &str, &[(&str, &str)])] = &[
     ]),
     (Group::Layout, "References", &[
         ("toc", "Table of Contents"), ("caption", "Caption"), ("crossReference", "Cross-reference"),
-        ("noteOptions", "Footnote and Endnote"), ("index", "Index"), ("tableOfFigures", "Table of Figures"),
+        ("createSource", "Add New Source…"), ("noteOptions", "Footnote and Endnote"), ("index", "Index"), ("tableOfFigures", "Table of Figures"),
     ]),
     (Group::Home, "Styles", &[("newStyle", "Create New Style"), ("manageStyles", "Manage Styles")]),
     (Group::Home, "Editing", &[("replace", "Find and Replace"), ("goto", "Go To"), ("wordCount", "Word Count")]),
@@ -330,7 +332,7 @@ fn tools(app: &mut WordApp, ui: &mut Ui, tab: &mut Tab) {
             ui.set_max_width(rail);
             if close_button(ui, tl!("Close")) { *tab = Tab::Edit; }
             egui::ScrollArea::vertical().id_salt("word-phone-group-rail").auto_shrink([false, false]).show(ui, |ui| {
-                for item in [Group::Search, Group::Home, Group::Insert, Group::Layout, Group::Review, Group::Table] {
+                for item in [Group::Home, Group::Insert, Group::Search, Group::Layout, Group::Review, Group::Table] {
                     if item == Group::Table && !in_table { continue; }
                     let width = ui.available_width().max(1.0);
                     if ui.add_sized([width, 44.0], Button::new(tl!(item.label())).wrap().selected(item == group)).clicked() {
@@ -377,7 +379,7 @@ fn tools(app: &mut WordApp, ui: &mut Ui, tab: &mut Tab) {
                         *tab = Tab::Edit;
                     }
                 }
-                if !searching {
+                if !searching && group != Group::Insert {
                     found |= context::management(app, ui, group, tab);
                 }
                 for &(category, title, ids) in TOOLS {
@@ -399,6 +401,9 @@ fn tools(app: &mut WordApp, ui: &mut Ui, tab: &mut Tab) {
                         }
                     });
                 }
+                if group == Group::Insert {
+                    found |= context::management(app, ui, group, tab);
+                }
                 for &(category, title, forms) in FORMS {
                     if query.is_empty() && category != group { continue; }
                     let forms: Vec<_> = forms.iter().copied().filter(|(id, label)| matches(id, label)).collect();
@@ -418,6 +423,14 @@ fn tools(app: &mut WordApp, ui: &mut Ui, tab: &mut Tab) {
                 }
                 // Parameterised commands use the same values as the ribbon, with no precision
                 // dragging or nested hover menus. A query can also find contextual options.
+                if (group == Group::Home || searching) && matches("para.indents", "First Line") {
+                    found = true;
+                    tool_group(ui, Some("First Line"), |ui, _| {
+                        if ui.button(format!("{} · 2 em", tl!("First Line"))).clicked() {
+                            let _ = app.run("para.set", json!({"props":{"indentFirstChars":2.0,"indentFirst":0.0}}));
+                        }
+                    });
+                }
                 let wrap = wrap_target(&app.session);
                 let presets: &[(&str, &str, &str, bool, &[(&str, &str)])] = &[
                     ("Styles", "styles.apply", "style", group == Group::Home || !query.is_empty(), &[
@@ -493,7 +506,7 @@ fn tool_group(ui: &mut Ui, title: Option<&str>, body: impl FnOnce(&mut Ui, usize
         ui.set_min_width(ui.available_width());
         if let Some(title) = title { ui.strong(tl!(title)); }
         // Keep longer translated labels usable on a folded phone and add columns on a tablet.
-        let columns = ((ui.available_width() + 6.0) / 90.0).floor().clamp(1.0, 4.0) as usize;
+        let columns = ((ui.available_width() + 6.0) / 116.0).floor().clamp(1.0, 4.0) as usize;
         body(ui, columns);
     });
 }
@@ -580,6 +593,12 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, t: theme::Tokens) -> bool {
     let view_id = ui.scope_id().with("phone-document-view");
     let previous = ctx.data(|d| d.get_temp::<(u64, ViewMode)>(view_id));
     let doc = app.session.document_id();
+    if app.services.host_save.is_some() {
+        let in_cell = app.session.sel.focus.path.cell().is_some();
+        #[cfg(target_arch = "wasm32")]
+        let in_cell = in_cell && crate::android::editing();
+        if !in_cell { table_edit::leave(app, &ctx); }
+    }
     #[cfg(target_arch = "wasm32")]
     if app.services.host_save.is_some() && app.has_document() {
         let print = crate::android::editing() || crate::android::selecting() || crate::android::print_reading_layout();
@@ -647,7 +666,10 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, t: theme::Tokens) -> bool {
                     continue;
                 }
                 let enabled = app.has_document() || matches!(target, Tab::File | Tab::Settings);
+                let table = embedded && target == Tab::Tools && app.session.sel.focus.path.cell().is_some();
+                let title = if table { "Table" } else { title };
                 if ui.add_enabled_ui(enabled, |ui| ui.add_sized([width, 44.0], Button::new(tl!(title)).selected(tab == target))).inner.clicked() {
+                    if table { ui.data_mut(|d| d.insert_temp(tab_id.with("group"), Group::Table)); }
                     tab = if tab == target { Tab::Edit } else { target };
                     if app.has_document() {
                         app.ui.backstage = false;
@@ -657,6 +679,9 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, t: theme::Tokens) -> bool {
         });
     });
     if app.has_document() && matches!(tab, Tab::Edit | Tab::Format) {
+        if app.services.host_save.is_some() && app.session.view.mode == ViewMode::Print && crate::objects::selected(app).is_none() {
+            table_edit::bar(app, ui);
+        }
         phone_context_bar(app, ui);
     }
     if tab == Tab::Format {
@@ -669,7 +694,9 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, t: theme::Tokens) -> bool {
         let panel = egui::Panel::bottom("phone-sheet-v2");
         let panel = if tab == Tab::Tools {
             // Keep the category bar stationary when switching between short and long groups.
-            panel.resizable(true).default_size((height * 0.45).min(400.0)).size_range(height * 0.20..=height * 0.72)
+            let max_height = height * 0.72;
+            let min_height = 220.0_f32.min(max_height);
+            panel.resizable(true).default_size((height * 0.45).clamp(min_height, max_height.min(400.0))).size_range(min_height..=max_height)
         } else {
             panel.resizable(true).default_size((height * 0.42).min(320.0)).size_range(height * 0.40..=height * 0.55)
         };

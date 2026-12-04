@@ -822,7 +822,7 @@ fn clamp_selection(st: &mut DocState) {
 }
 
 /// Default for [`History::byte_limit`].
-pub const UNDO_BYTE_BUDGET: usize = 256 << 20;
+pub const UNDO_BYTE_BUDGET: usize = if cfg!(target_arch = "wasm32") { 64 << 20 } else { 256 << 20 };
 
 /// A rough size of a text body in memory: its paragraphs and runs, at their inline struct sizes.
 fn text_cost(t: &deckcraft_model::text::TextBody) -> usize {

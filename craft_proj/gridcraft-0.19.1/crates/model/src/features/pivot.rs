@@ -72,6 +72,8 @@ pub enum PivotShowAs {
     PercentOfGrandTotal,
     PercentOfColumnTotal,
     PercentOfRowTotal,
+    DifferenceFromPrevious,
+    PercentDifferenceFromPrevious,
     /// Running total in the first row field.
     RunningTotal,
     /// Rank largest to smallest among sibling row items.

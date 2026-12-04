@@ -18,6 +18,13 @@ pub(crate) const PREFERENCES_BUTTON_ROW: f32 = 52.0;
 /// The least height the scrolling settings are given in very small windows.
 pub(crate) const PREFERENCES_MIN_SCROLL: f32 = 60.0;
 
+fn on_accent(tokens: &Tokens) -> Color32 {
+    match tokens.kind {
+        ThemeKind::Light => Color32::WHITE,
+        ThemeKind::Dark => tokens.pasteboard,
+    }
+}
+
 /// A segmented pill control for mutually exclusive choices.
 ///
 /// Draws a rounded container with options inside. The active option is highlighted
@@ -54,7 +61,7 @@ pub fn segmented_pill_choice_a11y_query<T: PartialEq + Copy>(
                 for &(value, label, a11y_label) in options {
                     let is_active = *current == value;
                     let font = theme::medium(12.0);
-                    let text_color = if is_active { Color32::WHITE } else { t.text };
+                    let text_color = if is_active { on_accent(t) } else { t.text };
                     let label_galley = layout_pill_label(ui, label, query, font, text_color);
                     let w = label_galley.size().x;
                     let (rect, resp) =
@@ -101,7 +108,7 @@ pub fn toggle_pill_query(ui: &mut egui::Ui, t: &Tokens, active: &mut bool, label
     let mut changed = false;
     let is_active = *active;
     let font = theme::medium(12.0);
-    let text_color = if is_active { Color32::WHITE } else { t.text };
+    let text_color = if is_active { on_accent(t) } else { t.text };
     let label_galley = layout_pill_label(ui, label, query, font, text_color);
     let w = label_galley.size().x;
     let (rect, resp) = ui.allocate_exact_size(vec2(w + 20.0, 26.0), Sense::click());

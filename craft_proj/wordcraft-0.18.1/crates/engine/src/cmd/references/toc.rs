@@ -171,15 +171,23 @@ fn toc_entries(s: &Session, f: &FieldCode) -> Vec<TocEntry> {
 /// it. A TOC with `\c` is a table of figures, kept by the generated lists.
 pub(super) fn toc_range(s: &Session) -> Option<(usize, usize)> {
     let start = s.doc.body.iter().position(|b| b.as_para().is_some_and(|p| toc_field(p).is_some()))?;
+    Some((start, toc_end(s, start)))
+}
+
+fn toc_end(s: &Session, start: usize) -> usize {
     let mut end = start;
     while let Some(Block::Para(p)) = s.doc.body.get(end + 1).map(|b| &**b) {
-        if p.props.style.as_deref().is_some_and(|st| st.starts_with("TOC") && st != "TOCHeading") {
+        if p.props.style.as_deref().is_some_and(|st| st.starts_with("TOC") && st != "TOCHeading")
+            && !p.objects.iter().any(
+                |o| matches!(o, InlineObject::Field { instr, .. } | InlineObject::FieldStart { instr, .. } if FieldCode::parse(instr).name == "TOC"),
+            )
+        {
             end += 1;
         } else {
             break;
         }
     }
-    Some((start, end))
+    end
 }
 
 /// The TOC title Word's table keeps above a section break (#4041): the TOC field's paragraph at
@@ -266,14 +274,12 @@ pub fn caret_in_toc(s: &Session) -> bool {
 /// The range field `range_toc_to_field` converts: an unlocked, top-level TOC (not a table of
 /// figures) when the body has no engine TOC yet.
 fn convertible_toc_range(s: &Session, r: &wordcraft_doc::FieldRange) -> bool {
+    toc_range(s).is_none() && unlocked_heading_range(r)
+}
+
+fn unlocked_heading_range(r: &wordcraft_doc::FieldRange) -> bool {
     let field = FieldCode::parse(&r.instr);
-    toc_range(s).is_none()
-        && field.name == "TOC"
-        && !field.is_table_of_figures()
-        && r.depth == 0
-        && !r.locked
-        && r.start.path.depth() == 0
-        && r.end.path.depth() == 0
+    field.name == "TOC" && !field.is_table_of_figures() && r.depth == 0 && !r.locked && r.start.path.depth() == 0 && r.end.path.depth() == 0
 }
 
 /// A TOC imported as a range field (`FieldStart`…`FieldEnd`: one without a TOC heading, or with
@@ -289,6 +295,10 @@ fn range_toc_to_field(s: &mut Session) -> Result<(), CmdError> {
     let Some(r) = s.doc.field_ranges(StoryRef::Body).into_iter().find(|r| convertible_toc_range(s, r)) else {
         return Ok(());
     };
+    convert_range(s, &r)
+}
+
+fn convert_range(s: &mut Session, r: &wordcraft_doc::FieldRange) -> Result<(), CmdError> {
     let Some(after_end) = r.end.off.checked_add(OBJ.len_utf8()) else { return Ok(()) };
     let end = Pos { off: after_end, ..r.end.clone() };
     let props = s.doc.para_at(&r.start).map(|p| p.props_of_char(r.start.off).clone()).unwrap_or_default();
@@ -314,7 +324,7 @@ fn range_toc_to_field(s: &mut Session) -> Result<(), CmdError> {
         // range TOC is reused the same way, so deleting it later deletes the TOC field. So is one
         // ending the section before, as above entries in columns (#3889).
         && s.doc.body.get(i - 1).and_then(|b| b.as_para()).is_some_and(|p| {
-            p.props.style.as_deref() == Some("TOCHeading") || (p.is_empty() && p.objects.is_empty())
+            (p.props.style.as_deref() == Some("TOCHeading") && toc_field(p).is_none()) || (p.is_empty() && p.objects.is_empty())
         })
     {
         s.doc.remove_block(StoryRef::Body, &at.path)?;
@@ -358,7 +368,12 @@ pub(super) fn cached_toc_tabs(s: &Session) -> Vec<(String, Vec<TabStop>)> {
                 .then_some((r.start.path.last(), r.end.path.last()))
         })
     });
-    let Some(blocks) = span.and_then(|(start, end)| s.doc.body.get(start..=end)) else { return Vec::new() };
+    let Some((start, end)) = span else { return Vec::new() };
+    cached_tabs_in(s, start, end)
+}
+
+fn cached_tabs_in(s: &Session, start: usize, end: usize) -> Vec<(String, Vec<TabStop>)> {
+    let Some(blocks) = s.doc.body.get(start..=end) else { return Vec::new() };
     let mut tabs: Vec<(String, Vec<TabStop>)> = Vec::new();
     for p in blocks.iter().filter_map(|b| b.as_para()) {
         let Some(style) = &p.props.style else { continue };
@@ -502,21 +517,57 @@ pub fn update_toc(s: &mut Session) -> Result<(), CmdError> {
     regenerate_toc(s, None, &tabs)
 }
 
+/// PDFs can contain several independent heading lists, including imported range fields.
+/// Process bottom-up so rebuilding one list cannot invalidate a later list's start.
+pub(crate) fn update_output_tocs(s: &mut Session) -> Result<(), CmdError> {
+    let ranges = s.doc.field_ranges(StoryRef::Body);
+    for range in ranges.iter().rev().filter(|r| unlocked_heading_range(r)) {
+        convert_range(s, range)?;
+    }
+    for start in (0..s.doc.body.len()).rev() {
+        let Some(para) = s.doc.body.get(start).and_then(|b| b.as_para()) else { continue };
+        let Some(instr) = toc_field(para) else { continue };
+        if para.objects.iter().any(|o| matches!(o, InlineObject::Field { instr: code, locked: true, .. } if *code == instr)) {
+            continue;
+        }
+        let end = toc_end(s, start);
+        let tabs = cached_tabs_in(s, start + 1, end);
+        regenerate_at(s, start, end, instr, None, &tabs)?;
+    }
+    Ok(())
+}
+
 /// Rebuild the entries the TOC field's switches ask for. The tab leader is `leader`, or the one
 /// the entries had (Word keeps it in the entries' tab stops, not in the field).
 fn regenerate_toc(s: &mut Session, leader: Option<TabLeader>, tabs: &[(String, Vec<TabStop>)]) -> Result<(), CmdError> {
     range_toc_to_field(s)?;
     let Some((start, end)) = toc_range(s) else { return Ok(()) };
     let Some(instr) = s.doc.body.get(start).and_then(|b| b.as_para()).and_then(toc_field) else { return Ok(()) };
+    if s.doc.body[start]
+        .as_para()
+        .is_some_and(|p| p.objects.iter().any(|o| matches!(o, InlineObject::Field { instr: code, locked: true, .. } if *code == instr)))
+    {
+        return Ok(());
+    }
+    regenerate_at(s, start, end, instr, leader, tabs)
+}
+
+fn regenerate_at(
+    s: &mut Session,
+    start: usize,
+    end: usize,
+    instr: String,
+    leader: Option<TabLeader>,
+    tabs: &[(String, Vec<TabStop>)],
+) -> Result<(), CmdError> {
     // A TOC field imported with an inline placeholder/cached result must have its result cleared so
     // that the engine's TOC shape matches `toc_span` and the DOCX writer spans the field across entries.
     if let Ok(p) = s.doc.para_mut(StoryRef::Body, &Path::top(start)) {
         for o in &mut p.objects {
-            if let InlineObject::Field { instr, result, .. } = o {
-                let f = FieldCode::parse(instr);
-                if f.name == "TOC" && !f.is_table_of_figures() {
-                    result.clear();
-                }
+            if let InlineObject::Field { instr: code, result, locked: false, .. } = o
+                && *code == instr
+            {
+                result.clear();
             }
         }
         p.touch();

@@ -1248,6 +1248,14 @@ impl crate::PdfCraftApp {
             self.views[i].content.selected = Some((page, before_added));
             self.views[i].content.select_added = Some((page, before_added));
             self.views[i].image_selection = Some(crate::edit_text_ui::ImageSelection::at(page, before_img));
+            if self.views[i].mobile_modes {
+                self.views[i].object_mode = true;
+                self.views[i].pin_page_thumb = true;
+                self.views[i].mobile_return_to_objects = true;
+                self.views[i].phone_additive = false;
+                self.compact.sheet = None;
+                self.all_tools_full = false;
+            }
             self.quick_tool = crate::QuickTool::EditText;
             self.left = crate::LeftPanel::Tool("edit");
             self.left_open = true;

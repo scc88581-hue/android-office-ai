@@ -60,7 +60,7 @@ fn theme_font_payload(d: &mut Dialog) -> Result<Value, String> {
     if minor.is_empty() {
         return Err(tr("Choose a body font.").into());
     }
-    Ok(json!({"name": name, "major": major, "minor": minor}))
+    Ok(json!({"name": name, "major": major, "minor": minor, "majorEa": d.get("majorEa", ""), "minorEa": d.get("minorEa", "")}))
 }
 
 /// Create New Theme Fonts. Returns true when the dialog should close.
@@ -82,6 +82,11 @@ pub(super) fn theme_fonts_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog
         ui.add_sized(vec2(110.0, 18.0), egui::Label::new(tr("Body:")));
         font_combo(ui, "Body font", &bodies, &mut minor);
     });
+    for (key, label) in [("majorEa", "Heading:"), ("minorEa", "Body:")] {
+        let seed = d.params.get(key).and_then(Value::as_str).unwrap_or("").to_owned();
+        ui.label(format!("{} · CJK", tr(label)));
+        ui.add(egui::TextEdit::singleline(d.fields.entry(key.into()).or_insert(seed)).id_salt(key).desired_width(ui.available_width().min(240.0)));
+    }
     d.fields.insert("major".into(), major.clone());
     d.fields.insert("minor".into(), minor.clone());
     ui.add_space(4.0);

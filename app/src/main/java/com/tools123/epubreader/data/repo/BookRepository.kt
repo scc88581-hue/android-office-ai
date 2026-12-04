@@ -61,23 +61,8 @@ class BookRepository(
     private val wordPageLock = Mutex()
     private val readingHistory = context.getSharedPreferences("continue_reading", Context.MODE_PRIVATE)
     val legacyClosedBookId = readingHistory.getString("closed_book_id", null)
-    private val otherHistory = kotlinx.coroutines.flow.MutableStateFlow(loadOtherHistory())
+    private val otherHistory = kotlinx.coroutines.flow.MutableStateFlow(readRecentSources(readingHistory.getString("other_sources", null)))
     val recentSources = otherHistory.asStateFlow()
-
-    private fun loadOtherHistory(): List<ReadingSource> {
-        val saved = readingHistory.getString("other_sources", null)
-        if (saved == null) {
-            val web = WebReadingTarget.from(readingHistory.getString("web_url", "").orEmpty(), readingHistory.getString("web_title", "").orEmpty())
-            return if (web == null) emptyList() else listOf(ReadingSource(ReadingSourceKind.WEB, web.url, web.title, System.currentTimeMillis())).also(::persistSources)
-        }
-        return runCatching {
-            val array = org.json.JSONArray(saved)
-            List(array.length()) { i ->
-                val row = array.getJSONObject(i)
-                ReadingSource(ReadingSourceKind.valueOf(row.getString("kind")), row.getString("target"), row.getString("title"), row.getLong("opened"))
-            }
-        }.getOrDefault(emptyList())
-    }
 
     private fun persistSources(sources: List<ReadingSource>) {
         val array = org.json.JSONArray()
@@ -88,14 +73,9 @@ class BookRepository(
 
     @Synchronized fun rememberSource(kind: ReadingSourceKind, target: String, title: String) {
         val updated = (listOf(ReadingSource(kind, target, title, System.currentTimeMillis())) +
-            otherHistory.value.filterNot { it.kind == kind && (kind == ReadingSourceKind.WEB || it.target == target) }).take(5)
+            otherHistory.value.filterNot { it.kind == kind && it.target == target }).take(5)
         persistSources(updated)
         otherHistory.value = updated
-    }
-
-    fun rememberWebPage(url: String, title: String) {
-        val web = WebReadingTarget.from(url, title) ?: return
-        rememberSource(ReadingSourceKind.WEB, web.url, web.title)
     }
 
     fun readerClosed(book: BookEntity) {

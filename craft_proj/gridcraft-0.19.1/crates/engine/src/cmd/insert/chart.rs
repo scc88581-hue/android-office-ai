@@ -309,6 +309,12 @@ pub(super) fn chart_set(s: &mut Session, p: &Json) -> Result<Json> {
         if let Some(t) = str_param(p, "type") {
             c.kind = chart_kind(t, str_param(p, "subtype").unwrap_or(""));
         }
+        if let Some(secondary) = p.get("secondary") {
+            let secondary = secondary.as_bool().ok_or_else(|| bad("secondary", "expected a boolean"))?;
+            let index = p.get("series").and_then(Json::as_u64).and_then(|n| usize::try_from(n).ok()).ok_or_else(|| bad("series", "expected a series index"))?;
+            let series = c.series.get_mut(index).ok_or_else(|| bad("series", "series index out of range"))?;
+            series.secondary = secondary;
+        }
         if let Some(method) = quartiles {
             for series in &mut c.series {
                 series.quartiles = method;

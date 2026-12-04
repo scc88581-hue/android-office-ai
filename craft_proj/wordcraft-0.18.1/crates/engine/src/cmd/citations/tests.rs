@@ -502,6 +502,30 @@ fn fields(s: &Session) -> Vec<(String, String)> {
 }
 
 #[test]
+fn cross_reference_keeps_the_selected_occurrence_after_replacing_text() {
+    let mut s = Session::new(Document::from_text("replace\nthis\nChapter extended\nChapter\nChapter\nSee"));
+    for i in 2..=4 {
+        s.doc.para_mut(StoryRef::Body, &Path::top(i)).unwrap().props.style = Some("Heading1".into());
+    }
+    s.sel = Selection { anchor: Pos::body(0, 0), focus: Pos::body(1, 4) };
+    s.run("insert.crossReference", &json!({"target":"Chapter","targetPos":Pos::body(4, 0)})).unwrap();
+    assert_eq!(s.doc.bookmarks()[0].1.path, Path::top(3), "reference follows the last heading when the selection removes a paragraph");
+    assert_eq!(fields(&s)[0].1, "Chapter");
+}
+
+#[test]
+fn cross_reference_prefers_an_exact_label_to_an_earlier_prefix() {
+    let mut s = Session::new(Document::from_text("Chapter two\nChapter\nSee"));
+    for i in 0..2 {
+        s.doc.para_mut(StoryRef::Body, &Path::top(i)).unwrap().props.style = Some("Heading1".into());
+    }
+    s.sel = Selection::caret(Pos::body(2, 3));
+    assert!(s.run("insert.crossReference", &json!({"target":"Chap"})).is_err());
+    s.run("insert.crossReference", &json!({"target":"Chapter"})).unwrap();
+    assert_eq!(s.doc.bookmarks()[0].1.path, Path::top(1));
+}
+
+#[test]
 fn cross_references_point_at_real_bookmarks() {
     let mut s = Session::new(wordcraft_doc::Document::from_text("Kilns\nSee here."));
     s.run("caret.docStart", &json!({})).unwrap();

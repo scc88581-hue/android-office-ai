@@ -34,20 +34,39 @@ pub struct CrossRefForm {
     pub show: String,
     /// The document's targets of this type.
     pub targets: Vec<String>,
+    pub positions: Vec<wordcraft_doc::Pos>,
+    #[serde(skip)]
+    labels: Vec<String>,
     pub selected: Option<usize>,
 }
 
 impl CrossRefForm {
     pub fn read(app: &WordApp, to: &str) -> CrossRefForm {
-        let targets: Vec<String> = wordcraft_engine::cmd::citations::ref_targets(&app.session, to).into_iter().map(|(t, _)| t).collect();
+        let (targets, positions): (Vec<_>, Vec<_>) = wordcraft_engine::cmd::citations::ref_targets(&app.session, to).into_iter().unzip();
         let selected = (!targets.is_empty()).then_some(0);
-        CrossRefForm { to: to.into(), show: "text".into(), targets, selected }
+        let mut counts = std::collections::HashMap::new();
+        for target in &targets {
+            *counts.entry(target).or_insert(0usize) += 1;
+        }
+        let mut occurrences = std::collections::HashMap::new();
+        let labels = targets
+            .iter()
+            .map(|t| {
+                if counts[t] == 1 {
+                    return t.clone();
+                }
+                let n = occurrences.entry(t).or_insert(0usize);
+                *n += 1;
+                format!("{t}  ({n}/{})", counts[t])
+            })
+            .collect();
+        CrossRefForm { to: to.into(), show: "text".into(), targets, positions, labels, selected }
     }
 
     /// What can be inserted for this type: (`show`, label).
     pub fn shows(&self) -> &'static [(&'static str, &'static str)] {
         match self.to.as_str() {
-            "heading" => &[("text", "Heading text"), ("page", "Page number"), ("aboveBelow", "Above/below")],
+            "heading" => &[("text", "Heading text"), ("headingNumber", "Heading number"), ("page", "Page number"), ("aboveBelow", "Above/below")],
             "bookmark" => &[("text", "Bookmark text"), ("page", "Page number"), ("aboveBelow", "Above/below")],
             _ => &[("text", "Entire caption"), ("number", "Only label and number"), ("page", "Page number"), ("aboveBelow", "Above/below")],
         }
@@ -56,7 +75,7 @@ impl CrossRefForm {
     /// `insert.crossReference` parameters, or `None` with nothing picked.
     pub fn params(&self) -> Option<Value> {
         let target = self.targets.get(self.selected?)?;
-        Some(json!({"to": self.to, "target": target, "show": self.show}))
+        Some(json!({"to": self.to, "target": target, "targetPos": self.positions.get(self.selected?)?, "show": self.show}))
     }
 }
 
@@ -89,12 +108,12 @@ pub(super) fn cross_ref_ui(app: &mut WordApp, ui: &mut Ui, f: &mut CrossRefForm)
     ui.label(tl!("For which item:"));
     egui::Frame::group(ui.style()).show(ui, |ui| {
         egui::ScrollArea::vertical().max_height(180.0).auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_width(320.0);
+            ui.set_width(ui.available_width().min(320.0));
             if f.targets.is_empty() {
                 ui.weak(tl!("Nothing of this type in the document."));
             }
-            for (i, t) in f.targets.iter().enumerate() {
-                if ui.selectable_label(f.selected == Some(i), t).clicked() {
+            for (i, label) in f.labels.iter().enumerate() {
+                if ui.selectable_label(f.selected == Some(i), label).clicked() {
                     f.selected = Some(i);
                 }
             }

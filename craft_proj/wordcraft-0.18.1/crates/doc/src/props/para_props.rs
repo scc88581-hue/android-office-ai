@@ -407,6 +407,11 @@ pub struct ParaProps {
     pub space_before: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub space_after: Option<f32>,
+    /// OOXML spacing in hundredths of a line, kept independently of point spacing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub space_before_lines: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub space_after_lines: Option<u32>,
     /// HTML-style automatic space before (`w:beforeAutospacing`): 14 pt, none at the top of the
     /// document or of a table cell, and collapsing with the space after the paragraph above.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -516,8 +521,10 @@ impl ParaProps {
     }
 
     fn overlay_layout(&mut self, patch: &ParaProps) {
+        if patch.space_before.is_some() { self.space_before_lines = None; }
+        if patch.space_after.is_some() { self.space_after_lines = None; }
         overlay_fields!(self, patch; style, align, indent_left, indent_right, indent_first, indent_left_chars, indent_right_chars, indent_first_chars,
-            space_before, space_after, space_before_auto, space_after_auto, line_spacing, contextual_spacing, mirror_indents, adjust_right_indent, tabs, shading, borders);
+            space_before, space_after, space_before_lines, space_after_lines, space_before_auto, space_after_auto, line_spacing, contextual_spacing, mirror_indents, adjust_right_indent, tabs, shading, borders);
     }
 
     fn overlay_pagination(&mut self, patch: &ParaProps) {

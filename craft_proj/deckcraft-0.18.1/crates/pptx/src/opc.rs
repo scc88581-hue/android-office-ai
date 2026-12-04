@@ -34,6 +34,20 @@ pub const RT_BASE: &str = "http://schemas.openxmlformats.org/officeDocument/2006
 pub const RT_MEDIA: &str = "http://schemas.microsoft.com/office/2007/relationships/media";
 /// A 3-D model part (`.glb`). Office relationship, not an ECMA-376 base type.
 pub const RT_MODEL3D: &str = "http://schemas.microsoft.com/office/2017/06/relationships/model3d";
+/// Only these binary metadata relationships are copied to otherwise unmodelled parts.
+pub fn binary_metadata(name: &str, ty: &str, from_root: bool) -> bool {
+    let n = name.to_ascii_lowercase();
+    let Some((dir, leaf)) = n.rsplit_once('/') else { return false };
+    if leaf.contains("..") || leaf.contains('\\') { return false; }
+    match (from_root, ty, dir) {
+        (true, "http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail", "docprops") =>
+            matches!(leaf.rsplit('.').next(), Some("jpeg" | "jpg" | "png" | "emf" | "wmf" | "tif" | "tiff")),
+        (false, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/printerSettings", "ppt/printersettings") =>
+            leaf.ends_with(".bin"),
+        _ => false,
+    }
+}
+
 pub const RT_CORE: &str = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties";
 
 /// The files of a package, keyed by normalised part name (no leading slash, lowercase).

@@ -319,6 +319,8 @@
     <string name="shelf_clear_category">%1$s · Clear filter</string>
     <string name="shelf_no_recent_type">No %1$s files added in the last 24 hours</string>
     <string name="shelf_shortcut_count">Home shortcuts · %1$d/4</string>
+    <string name="shelf_open_store">Open in Google Play</string>
+    <string name="shelf_changelog">Changelog</string>
     <string name="file_last_opened">Last opened %1$s</string>
     <string name="file_added_date">Added %1$s</string>
     <string name="file_ai_actions">AI summary / Actions</string>

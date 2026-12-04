@@ -24,6 +24,15 @@ mod files;
 mod save;
 mod view;
 
+/// An asynchronous write must advance the disk baseline to this snapshot,
+/// even when the editor has moved to a different undo state in the meantime.
+pub struct PreparedSave {
+    doc: DocId,
+    generation: u64,
+    pub bytes: Arc<Vec<u8>>,
+    keys: Option<Keys>,
+}
+
 #[derive(Default)]
 pub struct Session {
     pub(crate) docs: Vec<Document>,

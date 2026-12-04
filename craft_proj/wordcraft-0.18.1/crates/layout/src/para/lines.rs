@@ -12,6 +12,9 @@ const MIN_LINE_WIDTH: f32 = 1.0;
 /// What a paragraph's lines are broken with: the paragraph's measures and the state the lines
 /// are broken in, from one to the next.
 struct Breaker<'e> {
+    /// Source bytes for punctuation at the margin. Field and object display strings have their own positions.
+    text: &'e str,
+    free_margin: bool,
     level: Option<&'e Level>,
     rp: wordcraft_doc::resolve::ResolvedPara,
     mark_style: u32,
@@ -147,11 +150,11 @@ fn mirrored_exclusions(exclusions: &[Exclusion], width: f32) -> Vec<Exclusion> {
 
 /// Break a paragraph into lines, measure each line, apply the paragraph's alignment and place
 /// the list label. Fills `pl.lines`, `pl.height` and the label's position.
-pub(super) fn break_lines(pl: &mut ParaLayout, env: &ParaEnv, mark_style: u32, level: Option<&Level>) {
+pub(super) fn break_lines(pl: &mut ParaLayout, env: &ParaEnv, mark_style: u32, level: Option<&Level>, text: &str) {
     let width = env.width.max(MIN_LINE_WIDTH);
     let mirrored = pl.rp.bidi.then(|| mirrored_exclusions(env.exclusions, width));
     let exclusions = mirrored.as_deref().unwrap_or(env.exclusions);
-    let mut bk = Breaker::new(pl, (env, exclusions), mark_style, level);
+    let mut bk = Breaker::new(pl, (env, exclusions), mark_style, level, text);
     loop {
         let mut sc = bk.begin_line(pl);
         sc.scan(&mut bk, pl);
@@ -168,7 +171,7 @@ pub(super) fn break_lines(pl: &mut ParaLayout, env: &ParaEnv, mark_style: u32, l
 }
 
 impl<'e> Breaker<'e> {
-    fn new(pl: &ParaLayout, (env, exclusions): (&'e ParaEnv<'e>, &'e [Exclusion]), mark_style: u32, level: Option<&'e Level>) -> Self {
+    fn new(pl: &ParaLayout, (env, exclusions): (&'e ParaEnv<'e>, &'e [Exclusion]), mark_style: u32, level: Option<&'e Level>, text: &'e str) -> Self {
         let rp = pl.rp.clone();
         let width = env.width.max(MIN_LINE_WIDTH);
         let settings = &env.doc.settings;
@@ -179,6 +182,8 @@ impl<'e> Breaker<'e> {
             .unwrap_or(14.0)
             .max(1.0);
         Breaker {
+            text,
+            free_margin: env.table.is_none() && env.grid.chars.is_none(),
             level,
             mark_style,
             exclusions,
@@ -887,6 +892,18 @@ impl Scan {
         // A grapheme can have several drawing segments; fit it as one unit while keeping
         // each segment's font, glyphs and position for painting.
         let advance = pl.atomic_advance(j);
+        // Full-width CJK punctuation has side bearings. Only spend that room on a free
+        // horizontal margin, never into a neighbouring cell, float or fixed character grid.
+        let punct = if bk.free_margin && !self.narrowed && !self.has_tab && !bk.bidi && c.kind == ClKind::Text
+            && c.adv > 0.0 && (advance - c.adv).abs() < 0.01 {
+            bk.text.get(c.start..c.end).unwrap_or("")
+        } else { "" };
+        if c0 == j && bk.rp.top_line_punct && matches!(punct, "（" | "「" | "『" | "【" | "《" | "〈") {
+            self.x -= advance * 0.5;
+        }
+        let hanging = if j > c0 && bk.rp.overflow_punct && matches!(punct, "，" | "。" | "、" | "．" | "！" | "？" | "：" | "；" | "）" | "」" | "』" | "】" | "》" | "〉") {
+            advance * 0.5
+        } else { 0.0 };
         let absorbs = self.absorbs(pl, advance);
         let shrink = if bk.shrink_spaces && !self.has_tab {
             space_room(self.space_w, self.x + advance - pl.auto_space_after(j) - self.word_from)
@@ -894,7 +911,7 @@ impl Scan {
             0.0
         };
         let fits = absorbs
-            || self.x + advance - pl.auto_space_after(j) <= self.right_edge + shrink + 0.01
+            || self.x + advance - pl.auto_space_after(j) <= self.right_edge + shrink + hanging + 0.01
             || c.kind == ClKind::Space
             || c.kind == ClKind::Marker;
         if !fits && pl.is_edit_boundary(c.start) && (c0..j).any(|k| pl.clusters.get(k).is_some_and(takes_room)) {

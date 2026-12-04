@@ -62,6 +62,7 @@ fun DocumentToolDestination(vm: DocumentToolsViewModel) {
     val state by vm.state.collectAsState()
     val screen = state.screen ?: return
     val context = LocalContext.current
+    var imageFiles by remember(screen) { mutableStateOf(emptyList<com.tools123.epubreader.data.library.DeviceFile>()) }
     BackHandler { vm.back() }
     when (screen) {
         is ToolScreen.Files -> DeviceFilePage(
@@ -75,6 +76,7 @@ fun DocumentToolDestination(vm: DocumentToolsViewModel) {
             onConfirm = { files ->
                 when (screen.job) {
                     ToolJob.ENCRYPT, ToolJob.DECRYPT, ToolJob.WATERMARK -> vm.askSecret(files, screen.job)
+                    ToolJob.PDF_IMAGES -> imageFiles = files
                     ToolJob.SIGN -> files.firstOrNull()?.let { vm.openSign(it) }
                     else -> vm.runFiles(context, files, screen.job)
                 }
@@ -103,6 +105,29 @@ fun DocumentToolDestination(vm: DocumentToolsViewModel) {
             onDismiss = vm::back,
             onConfirm = vm::composeImages,
         )
+    }
+    if (imageFiles.isNotEmpty()) {
+        var dpi by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(144) }
+        Tools123Dialog(
+            title = stringResource(R.string.tools_pdf_images),
+            onDismiss = { imageFiles = emptyList() },
+            dismissLabel = stringResource(R.string.action_cancel),
+            onDialogDismiss = { imageFiles = emptyList() },
+            confirmLabel = stringResource(R.string.action_ok),
+            onConfirm = {
+                vm.runFiles(context, imageFiles, ToolJob.PDF_IMAGES, dpi = dpi)
+                imageFiles = emptyList()
+            },
+        ) {
+            for (resolution in listOf(96, 144, 200, 300)) {
+                androidx.compose.material3.FilterChip(
+                    selected = dpi == resolution,
+                    onClick = { dpi = resolution },
+                    label = { Text("$resolution DPI") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
     DocumentToolDialogs(vm)
 }

@@ -16,11 +16,21 @@ pub struct Dialog {
     /// Field values while the dialog is open.
     #[serde(skip)]
     pub fields: std::collections::HashMap<String, String>,
+    #[serde(skip)]
+    chart_target: Option<ChartTarget>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct ChartTarget {
+    document: u64,
+    slide: Option<deckcraft_model::SlideId>,
+    tree: deckcraft_engine::Target,
+    shape: deckcraft_model::ShapeId,
 }
 
 impl Dialog {
     pub fn new(id: &str) -> Self {
-        Dialog { id: id.into(), params: Value::Null, fields: Default::default() }
+        Dialog { id: id.into(), params: Value::Null, fields: Default::default(), chart_target: None }
     }
     pub fn modal(&self) -> bool {
         true
@@ -67,6 +77,8 @@ fn title(id: &str) -> &'static str {
         "language" => "Language",
         "customShow" => "Custom Shows",
         "chartData" => "Chart Data",
+        "pictureCrop" => "Crop",
+        "chartOptions" => "Chart Design",
         "trim" => "Trim Media",
         "smartart" => "Choose a SmartArt Graphic",
         "bullets" => "Bullets and Numbering",
@@ -98,6 +110,7 @@ pub fn show(app: &mut SlideApp, ctx: &egui::Context) {
     // What the window's own frame and scroll bar leave of that width for the body.
     let inner_w = (fit_w - 20.0).max(1.0);
     let fit_h = (visible_bottom - screen.top() - 2.0 * margin - 40.0).max(44.0);
+    let phone_chart = narrow && d.id == "chartData";
     let mut window = egui::Window::new(tr(title(&d.id)))
         .id(egui::Id::unique(("dialog", d.id.clone())))
         .collapsible(false)
@@ -126,6 +139,10 @@ pub fn show(app: &mut SlideApp, ctx: &egui::Context) {
         };
     }
     window.show(ctx, |ui| {
+        if phone_chart {
+            // The chart sheet is modal even over the exposed strip of the tool dock.
+            ui.memory_mut(|memory| memory.set_modal_layer(ui.layer_id()));
+        }
         let mut draw = |ui: &mut Ui| {
             if narrow { ui.set_width(inner_w); }
             ui.set_min_width(match d.id.as_str() {
@@ -150,12 +167,18 @@ pub fn show(app: &mut SlideApp, ctx: &egui::Context) {
             // A finger needs a bigger target than a mouse pointer does.
             ui.spacing_mut().interact_size.y = 44.0;
             ui.spacing_mut().button_padding = vec2(8.0, 6.0);
-            egui::ScrollArea::both()
-                .id_salt("deck-dialog-fit")
-                .max_width(inner_w)
-                .max_height(fit_h)
-                .auto_shrink([true, true])
-                .show(ui, |ui| draw(ui));
+            if phone_chart {
+                // Chart Data owns its scrolling fields; keep its actions inside the IME viewport.
+                ui.set_height(fit_h);
+                draw(ui);
+            } else {
+                egui::ScrollArea::both()
+                    .id_salt("deck-dialog-fit")
+                    .max_width(inner_w)
+                    .max_height(fit_h)
+                    .auto_shrink([true, true])
+                    .show(ui, |ui| draw(ui));
+            }
         } else {
             draw(ui);
         }

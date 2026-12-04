@@ -40,8 +40,7 @@ import androidx.navigation.navArgument
 import com.tools123.epubreader.R
 import com.tools123.epubreader.core.AppContainer
 import com.tools123.epubreader.data.offline.OcrPack
-import com.tools123.epubreader.ui.browser.BrowserScreen
-import com.tools123.epubreader.ui.browser.BrowserViewModel
+import com.tools123.epubreader.ui.browser.ChatScreen
 import com.tools123.epubreader.ui.design.Tools123BottomBar
 import com.tools123.epubreader.ui.design.Tools123Divider
 import com.tools123.epubreader.ui.design.Tools123Page
@@ -66,8 +65,8 @@ import com.tools123.epubreader.ui.tools.TranslateToolsScreen
 object Routes {
     const val SHELF = "shelf"
 
-    const val BROWSER = "browser"
-    const val WEB = "web"
+    // Keep the persisted chat route ID so upgrades restore the user's conversation.
+    const val CHAT = "browser"
     const val MARKS = "marks"
     const val NOTE_LIBRARY = "noteLibrary"
     const val SETTINGS = "settings"
@@ -83,7 +82,7 @@ object Routes {
 
     const val STATS = "stats"
 
-    val TOP_LEVEL = listOf(SHELF, BROWSER, WEB, TOOLS)
+    val TOP_LEVEL = listOf(SHELF, CHAT, TOOLS)
 
     // Which flow of the tools page a quick tile on the Files page is asking for. The tools page owns
     // the flows, so it is the one that decides what each key opens.
@@ -111,12 +110,18 @@ fun AppNav(container: AppContainer, incoming: android.net.Uri? = null, pdfOwnsIm
     AiDownloadPrompt()
     val nav = rememberNavController()
     var jumpHref by remember { mutableStateOf<String?>(null) }
-    var pendingBrowserUrl by remember { mutableStateOf<String?>(null) }
-    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    val webTabs = viewModel<com.tools123.epubreader.ui.browser.BrowserTabs> { com.tools123.epubreader.ui.browser.BrowserTabs(container, appContext) }
-    var showTabs by remember { mutableStateOf(false) }
-    if (showTabs) com.tools123.epubreader.ui.browser.WebTabsDialog(webTabs) { showTabs = false }
-    var pageForChat by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val openWebLink: (String) -> Unit = { url ->
+        if (com.tools123.epubreader.ui.browser.BrowserNavigation.isWebUrl(url)) {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+            try {
+                context.startActivity(intent)
+            } catch (_: android.content.ActivityNotFoundException) {
+                android.widget.Toast.makeText(context, R.string.external_web_link_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
     var pendingTool by remember { mutableStateOf<String?>(null) }
     // Transient chrome of the Files page: the file list parks the nav bar and the mini player while it
     // scrolls down. Nothing here is stored: leaving the page brings the bar back.
@@ -131,8 +136,7 @@ fun AppNav(container: AppContainer, incoming: android.net.Uri? = null, pdfOwnsIm
     val tabs = remember {
         listOf(
             Tab(Routes.SHELF, R.string.nav_shelf, R.drawable.ic_as_home, R.drawable.ic_as_home),
-            Tab(Routes.BROWSER, R.string.nav_browser, R.drawable.ic_conversation, R.drawable.ic_conversation_selected),
-            Tab(Routes.WEB, R.string.nav_web, R.drawable.ic_as_globe, R.drawable.ic_as_globe),
+            Tab(Routes.CHAT, R.string.nav_browser, R.drawable.ic_conversation, R.drawable.ic_conversation_selected),
             Tab(Routes.TOOLS, R.string.nav_tools, R.drawable.ic_as_tools_crossed, R.drawable.ic_as_tools_crossed),
         )
     }
@@ -162,18 +166,6 @@ fun AppNav(container: AppContainer, incoming: android.net.Uri? = null, pdfOwnsIm
         }
     }
     val currentRoute = backStackEntry?.destination?.route
-    fun selectTab(route: String) {
-        val browser = webTabs.active?.browser
-        if (nav.currentDestination?.route == Routes.WEB && route == Routes.BROWSER && browser != null) {
-            browser.capturePageForChat { page ->
-                if (nav.currentDestination?.route == Routes.WEB) {
-                    webTabs.active?.chatId?.let { page?.put("chatId", it) }
-                    pageForChat = page
-                    nav.switchToTab(route)
-                }
-            }
-        } else nav.switchToTab(route)
-    }
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val barVisible = currentRoute in Routes.TOP_LEVEL
     // Only the Files list parks the bar, so any other page, and any page stacked on top of the Files
@@ -191,7 +183,7 @@ fun AppNav(container: AppContainer, incoming: android.net.Uri? = null, pdfOwnsIm
                 items = tabItems,
                 bottomAligned = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE,
                 selectedIndex = tabs.indexOfFirst { it.route == currentRoute },
-                onSelect = { selectTab(tabs[it].route) },
+                onSelect = { nav.switchToTab(tabs[it].route) },
             )
         },
         bottomBar = {
@@ -211,10 +203,7 @@ fun AppNav(container: AppContainer, incoming: android.net.Uri? = null, pdfOwnsIm
                                 )
                             },
                             selectedIndex = tabs.indexOfFirst { it.route == currentRoute },
-                            onSelect = { index ->
-                                val route = tabs[index].route
-                                selectTab(route)
-                            },
+                            onSelect = { index -> nav.switchToTab(tabs[index].route) },
                         )
                     }
                 }
@@ -261,7 +250,6 @@ fun AppNav(container: AppContainer, incoming: android.net.Uri? = null, pdfOwnsIm
                 val shelf: ShelfViewModel = viewModel(viewModelStoreOwner = shelfOwner, factory = ShelfViewModel.factory(container))
                 FilesExitHandler()
                 ShelfScreen(
-                    onOpenWeb = { url -> pendingBrowserUrl = url; nav.switchToTab(Routes.WEB) },
                     onOpenBook = { nav.navigate(Routes.reader(it)) },
                     onOpenStats = { nav.navigate(Routes.STATS) },
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
@@ -275,25 +263,27 @@ fun AppNav(container: AppContainer, incoming: android.net.Uri? = null, pdfOwnsIm
                     vm = shelf,
                 )
             }
-            listOf(Routes.BROWSER, Routes.WEB).forEach { tab ->
-            composable(tab) { entry ->
-                val browserVm: BrowserViewModel = if (tab == Routes.WEB) requireNotNull(webTabs.active).browser
-                    else viewModel(viewModelStoreOwner = entry, factory = BrowserViewModel.factory(container))
-                LaunchedEffect(pendingBrowserUrl) {
-                    if (tab == Routes.WEB) pendingBrowserUrl?.let { browserVm.openShortcut(it); pendingBrowserUrl = null }
-                }
-                androidx.compose.runtime.key(browserVm) { BrowserScreen(vm = browserVm, webTabs = webTabs, onTabs = { showTabs = true }, pageForChat = pageForChat, onPageAttached = { pageForChat = null }, chatVm = viewModel(),
-                    onSwitchTab = { nav.switchToTab(if (tab == Routes.WEB) Routes.BROWSER else Routes.WEB) },
-                    onOpenWebAddress = { url -> webTabs.newTab(url); nav.switchToTab(Routes.WEB) },
-                    onOpenFiles = { nav.switchToTab(Routes.SHELF) }, onDownloads = { nav.navigate("browser-downloads") },
-                    onEditImage = { nav.navigate("ai-image-edit") }, onOpenBook = { nav.navigate(Routes.reader(it)) }) }
+            composable(Routes.CHAT) {
+                ChatScreen(
+                    vm = viewModel(),
+                    onOpenWebAddress = openWebLink,
+                    onOpenBook = { nav.navigate(Routes.reader(it)) },
+                    onNavigateBack = { nav.switchToTab(Routes.SHELF) },
+                )
             }
+            // Navigation may restore one of these destinations after an in-place update.
+            for (legacyRoute in listOf("web", "browser-downloads")) {
+                composable(legacyRoute) {
+                    LaunchedEffect(Unit) {
+                        nav.navigate(Routes.SHELF) {
+                            popUpTo(nav.graph.findStartDestination().id)
+                            launchSingleTop = true
+                        }
+                    }
+                }
             }
             composable("ai-image-edit") {
                 com.tools123.epubreader.ui.browser.ImageEditPage { nav.popBackStack() }
-            }
-            composable("browser-downloads") {
-                com.tools123.epubreader.ui.browser.DownloadsPage(container, { nav.popBackStack() }, { nav.navigate(Routes.reader(it)) })
             }
             composable(Routes.TASKS) {
                 val shelfEntry = remember(nav) { nav.getBackStackEntry("main") }
@@ -355,7 +345,7 @@ fun AppNav(container: AppContainer, incoming: android.net.Uri? = null, pdfOwnsIm
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                     pendingTool = pendingTool,
                     onToolOpened = { pendingTool = null },
-                    onOpenUrl = { url -> pendingBrowserUrl = url; nav.switchToTab(Routes.WEB) },
+                    onOpenUrl = openWebLink,
                 )
             }
             composable(Routes.SETTINGS) {

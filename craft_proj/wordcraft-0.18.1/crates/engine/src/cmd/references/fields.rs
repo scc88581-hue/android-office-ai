@@ -208,13 +208,12 @@ fn ref_results(doc: &wordcraft_doc::Document, stored: &wordcraft_doc::Document) 
     }
     // A bookmark's text, `None` when it ends in a later paragraph.
     let mut texts: std::collections::HashMap<String, Option<String>> = std::collections::HashMap::new();
+    let mut numbers = None;
     for path in doc.para_paths(StoryRef::Body) {
         let Some(p) = doc.para(StoryRef::Body, &path) else { continue };
         for (k, o) in p.objects.iter().enumerate() {
             let InlineObject::Field { instr, locked: false, .. } = o else { continue };
-            // `\r`, `\n` and `\w` show the bookmarked paragraph's number, which isn't computed
-            // here: those keep their stored result rather than print the paragraph's text.
-            if wordcraft_layout::fields::field_name(instr) != "REF" || ['p', 'r', 'n', 'w'].iter().any(|&sw| has_switch(instr, sw)) {
+            if wordcraft_layout::fields::field_name(instr) != "REF" || has_switch(instr, 'p') {
                 continue;
             }
             let f = FieldCode::parse(instr);
@@ -223,6 +222,14 @@ fn ref_results(doc: &wordcraft_doc::Document, stored: &wordcraft_doc::Document) 
                 out.push((StoryRef::Body, path.clone(), k, REFERENCE_NOT_FOUND.to_string()));
                 continue;
             };
+            if let Some(sw) = ['w', 'r', 'n'].into_iter().find(|sw| has_switch(instr, *sw)) {
+                if start.story == StoryRef::Body && !has_switch(instr, 'd') && !has_switch(instr, 't') {
+                    if let Some(label) = ref_number(numbers.get_or_insert_with(|| para_numbers(doc)), &start.path, Some(&path), sw) {
+                        out.push((StoryRef::Body, path.clone(), k, text_result(instr, label)));
+                    }
+                }
+                continue;
+            }
             let text = texts.entry(target.to_string()).or_insert_with(|| {
                 let source = if start.story == StoryRef::Body { doc } else { stored };
                 bookmark_ends_in_its_paragraph(source, target, start).then(|| bookmark_text_at(source, target, start)).flatten()
@@ -268,9 +275,50 @@ fn apply_results(doc: &mut wordcraft_doc::Document, results: Vec<FieldResult>) -
 }
 
 /// `results` less those its fields already show.
-fn changed(doc: &wordcraft_doc::Document, mut results: Vec<FieldResult>) -> Vec<FieldResult> {
+fn locked_directory_entries(doc: &wordcraft_doc::Document) -> Vec<(Pos, Pos)> {
+    let mut spans = Vec::new();
+    let mut wrapped = false;
+    for (i, block) in doc.body.iter().enumerate() {
+        let Some(p) = block.as_para() else { continue };
+        for obj in &p.objects {
+            match obj {
+                InlineObject::FieldStart { instr, locked: true, .. } if FieldCode::parse(instr).name == "TOC" => wrapped = true,
+                InlineObject::Field { instr, locked: true, .. } if FieldCode::parse(instr).name == "TOC" => {
+                    let figures = FieldCode::parse(instr).is_table_of_figures();
+                    let end = doc.body.iter().skip(i + 1).take_while(|b| b.as_para().is_some_and(|entry| {
+                        let style = entry.props.style.as_deref().unwrap_or("");
+                        let belongs = if figures { style == "ListEntry" } else { style.starts_with("TOC") && style != "TOCHeading" };
+                        belongs && !entry.objects.iter().any(|o| matches!(o, InlineObject::Field { instr, .. } | InlineObject::FieldStart { instr, .. } if FieldCode::parse(instr).name == "TOC"))
+                    })).count();
+                    if end > 0 {
+                        spans.push((Pos::body(i + 1, 0), Pos::body(i + end, usize::MAX)));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    if wrapped {
+        spans.extend(
+            doc.field_ranges(StoryRef::Body).into_iter().filter(|r| r.locked && FieldCode::parse(&r.instr).name == "TOC").map(|r| (r.start, r.end)),
+        );
+    }
+    spans
+}
+
+fn changed(doc: &wordcraft_doc::Document, mut results: Vec<FieldResult>, locked: &[(Pos, Pos)]) -> Vec<FieldResult> {
     results.retain(|(story, path, k, r)| {
-        !matches!(doc.para(*story, path).and_then(|p| p.objects.get(*k)), Some(InlineObject::Field { result, .. }) if result == r)
+        let Some(p) = doc.para(*story, path) else { return false };
+        if matches!(p.objects.get(*k), Some(InlineObject::Field { result, .. }) if result == r) {
+            return false;
+        }
+        if locked.is_empty() || *story != StoryRef::Body {
+            return true;
+        }
+        p.objects_with_offsets().nth(*k).is_some_and(|(off, _)| {
+            let pos = Pos::new(*story, path.clone(), off);
+            !locked.iter().any(|(start, end)| start <= &pos && &pos <= end)
+        })
     });
     results
 }
@@ -284,16 +332,17 @@ fn changed(doc: &wordcraft_doc::Document, mut results: Vec<FieldResult>) -> Vec<
 pub fn output_fields(doc: &wordcraft_doc::Document) -> Option<wordcraft_doc::Document> {
     // Numbers first, then the fields that read them: a STYLEREF to a heading holding a SEQ field,
     // and a REF to a bookmarked caption, show the new number.
-    let seq = changed(doc, seq_results(doc));
+    let locked = locked_directory_entries(doc);
+    let seq = changed(doc, seq_results(doc), &locked);
     let mut out = (!seq.is_empty()).then(|| doc.clone());
     if let Some(d) = out.as_mut() {
         apply_results(d, seq).ok()?;
     }
-    let styles = changed(out.as_ref().unwrap_or(doc), styleref_results(out.as_ref().unwrap_or(doc)));
+    let styles = changed(out.as_ref().unwrap_or(doc), styleref_results(out.as_ref().unwrap_or(doc)), &locked);
     if !styles.is_empty() {
         apply_results(out.get_or_insert_with(|| doc.clone()), styles).ok()?;
     }
-    let refs = changed(out.as_ref().unwrap_or(doc), ref_results(out.as_ref().unwrap_or(doc), doc));
+    let refs = changed(out.as_ref().unwrap_or(doc), ref_results(out.as_ref().unwrap_or(doc), doc), &locked);
     if !refs.is_empty() {
         apply_results(out.get_or_insert_with(|| doc.clone()), refs).ok()?;
     }

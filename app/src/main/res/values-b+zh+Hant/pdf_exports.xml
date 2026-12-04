@@ -18,10 +18,15 @@
     <string name="remote_pdf_save">儲存辨識版 PDF</string>
     <string name="pdf_upload_confirming">正在等候伺服器確認</string>
     <string name="pdf_upload_timeout">上傳逾時。點選重試會先確認伺服器是否已收到 PDF。</string>
-    <string name="pdf_comfort_reading">舒適閱讀-epub</string>
+    <string name="pdf_comfort_reading">將此 PDF 轉為 EPUB 閱讀</string>
     <string name="pdf_crop_width_locked">閱讀寬度已固定，可繼續用雙指縮放</string>
     <string name="pdf_restore_width">恢復頁面寬度</string>
     <string name="ocr_layout_hint">適合清晰的橫排、單欄中英文印刷體。直排古籍、手稿、表格及多欄文件可能出現錯字或閱讀順序錯誤。</string>
     <string name="pdf_previous_export">使用這份先前匯出的檔案？</string>
     <string name="pdf_dark_scan">深色 + 掃描反色</string>
+    <string name="craft_save_exit">儲存並離開</string>
+    <string name="craft_discard_exit">放棄修改並離開</string>
+    <string name="pdf_show_controls_hint">輕點頁面可再次顯示工具列</string>
+    <string name="craft_edit_beta">%1$s（測試版）</string>
+    <string name="pdf_restored_content_save_copy">復原操作還原了已遮蔽的內容，請另存副本。</string>
 </resources>

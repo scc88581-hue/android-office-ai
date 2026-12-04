@@ -18,10 +18,15 @@
     <string name="remote_pdf_save">OCR-PDF speichern</string>
     <string name="pdf_upload_confirming">Serverbestätigung wird erwartet</string>
     <string name="pdf_upload_timeout">Zeitüberschreitung beim Hochladen. Bei erneutem Versuch wird zuerst der Empfang geprüft.</string>
-    <string name="pdf_comfort_reading">Lesemodus (EPUB)</string>
+    <string name="pdf_comfort_reading">Dieses PDF als EPUB lesen</string>
     <string name="pdf_crop_width_locked">Lesebreite fixiert. Mit zwei Fingern erneut anpassen.</string>
     <string name="pdf_restore_width">Seitenbreite wiederherstellen</string>
     <string name="ocr_layout_hint">Geeignet für klar gedrucktes Chinesisch und Englisch in horizontalen, einspaltigen Texten. Bei vertikalem Text, Handschrift, Tabellen und mehreren Spalten können Zeichen und Lesereihenfolge fehlerhaft sein.</string>
     <string name="pdf_previous_export">Früheren Export verwenden?</string>
     <string name="pdf_dark_scan">Dunkel + Scans invertieren</string>
+    <string name="craft_save_exit">Speichern und schließen</string>
+    <string name="craft_discard_exit">Ohne Speichern schließen</string>
+    <string name="pdf_show_controls_hint">Seite antippen, um die Werkzeuge einzublenden</string>
+    <string name="craft_edit_beta">%1$s (Beta)</string>
+    <string name="pdf_restored_content_save_copy">Durch das Rückgängigmachen wurden geschwärzte Inhalte wiederhergestellt. Speichern Sie eine separate Kopie.</string>
 </resources>

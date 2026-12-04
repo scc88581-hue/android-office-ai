@@ -172,7 +172,9 @@ def checkout_fonts(project: Path, engine: str) -> Path | None:
 
 
 def build(project: Path, engine: str, env: dict):
-    run(CARGO, "build", "--release", "--target", "wasm32-unknown-unknown", "-p", f"{engine}-web", cwd=project, env=env)
+    from android_eframe import touch_focus_override
+    run(CARGO, "build", "--config", touch_focus_override(project, CARGO, env),
+        "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", f"{engine}-web", cwd=project, env=env)
 
 
 def bind(project: Path, engine: str, out: Path) -> tuple[Path, Path]:

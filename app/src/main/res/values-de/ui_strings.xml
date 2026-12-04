@@ -313,6 +313,8 @@
     <string name="shelf_clear_category">%1$s · Filter löschen</string>
     <string name="shelf_no_recent_type">Keine %1$s Dateien in den letzten 24 Stunden hinzugefügt</string>
     <string name="shelf_shortcut_count">Home-Verknüpfungen · %1$d/4</string>
+    <string name="shelf_open_store">In Google Play öffnen</string>
+    <string name="shelf_changelog">Änderungsprotokoll</string>
     <string name="file_last_opened">Zuletzt geöffnet %1$s</string>
     <string name="file_added_date">%1$s hinzugefügt</string>
     <string name="file_ai_actions">KI-Zusammenfassung / Aktionen</string>
@@ -427,4 +429,8 @@
     <string name="ui_read_optimized">Lesen · Bildschirmbreite</string>
     <string name="faq_roadmap_title">Entwicklungsplan</string>
     <string name="faq_roadmap_body">1. Android-Smartphones: Die Touchbedienung in WordCraft, GridCraft und DeckCraft verbessern, damit sich Text leichter auswählen, Zellen bearbeiten und Objekte auf Folien verschieben lassen.\n\n2. Android-Tablets: Werkzeugleisten und Bearbeitungsbereiche an große Bildschirme und das Querformat anpassen, damit mehr Platz für das Dokument bleibt.\n\n3. Dokumentwerkzeuge und KI: Bearbeitung und Formatierung ausbauen und KI-Unterstützung für weitere Aufgaben anbieten.\n\n4. Geräteübergreifende Synchronisierung: Dasselbe Dokument auf einem anderen Gerät weiterlesen oder weiterbearbeiten.</string>
+    <string name="ui_select_single">Einzeln</string>
+    <string name="ui_select_multi">Mehrfach</string>
+    <string name="pdf_select_mode">Auswahl</string>
+    <string name="pdf_multi_select_hint">Mehrfachauswahl: Zum Auswählen aufziehen; mit dem Balken rechts scrollen.</string>
 </resources>

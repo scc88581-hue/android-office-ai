@@ -526,9 +526,11 @@ impl Exporter<'_> {
         // Two rasters per slide: the backdrop (background, master and layout graphics) is the same
         // on every slide that shares its layout, so the writer stores it once, and the slide's own
         // shapes draw over it (#845).
-        let mut back = deckcraft_render::render_slide_part(pres, i, deckcraft_render::SlidePart::Backdrop, &ropts);
+        let mut chart_labels = Vec::new();
+        let mut raster = |part| deckcraft_render::render_slide_part_with_chart_labels(pres, i, part, &ropts, self.opts.text_layer.then_some(&mut chart_labels));
+        let mut back = raster(deckcraft_render::SlidePart::Backdrop);
         opaque(&mut back.pixels);
-        let front = deckcraft_render::render_slide_part(pres, i, deckcraft_render::SlidePart::Content, &ropts);
+        let front = raster(deckcraft_render::SlidePart::Content);
         let (w, h) = (back.width, back.height);
         if w > 0
             && h > 0
@@ -563,7 +565,7 @@ impl Exporter<'_> {
         }
         if self.opts.text_layer {
             let view = Affine::translate((b.x0, b.y0)) * Affine::scale(k);
-            for pt in deckcraft_render::place_slide_with(pres, i, &ropts).texts {
+            for pt in deckcraft_render::place_slide_with(pres, i, &ropts).texts.into_iter().chain(chart_labels) {
                 self.text_layer(s, &pt, view, false)?;
             }
             let _ = sh;

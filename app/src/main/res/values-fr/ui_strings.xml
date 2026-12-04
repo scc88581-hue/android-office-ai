@@ -313,6 +313,8 @@
     <string name="shelf_clear_category">%1$s · Effacer le filtre</string>
     <string name="shelf_no_recent_type">Aucun fichier %1$s ajouté au cours des dernières 24 heures.</string>
     <string name="shelf_shortcut_count">Raccourcis d\'accueil · %1$d/4</string>
+    <string name="shelf_open_store">Ouvrir dans Google Play</string>
+    <string name="shelf_changelog">Journal des modifications</string>
     <string name="file_last_opened">Dernière ouverture %1$s</string>
     <string name="file_added_date">Ajout de %1$s</string>
     <string name="file_ai_actions">Résumé AI/Actions</string>
@@ -427,4 +429,8 @@
     <string name="ui_read_optimized">Lire · Adapter à l’écran</string>
     <string name="faq_roadmap_title">Feuille de route</string>
     <string name="faq_roadmap_body">1. Téléphones Android : améliorer les gestes tactiles dans WordCraft, GridCraft et DeckCraft pour faciliter la sélection de texte, la modification de cellules et le déplacement d’objets sur les diapositives.\n\n2. Tablettes Android : adapter les barres d’outils et les panneaux d’édition aux grands écrans et au mode paysage pour laisser plus de place au document.\n\n3. Outils et IA : enrichir les fonctions d’édition et de mise en forme et étendre l’aide de l’IA à davantage de tâches documentaires.\n\n4. Synchronisation entre appareils : reprendre la lecture ou la modification du même document sur un autre appareil.</string>
+    <string name="ui_select_single">Unique</string>
+    <string name="ui_select_multi">Multiple</string>
+    <string name="pdf_select_mode">Sélection</string>
+    <string name="pdf_multi_select_hint">Sélection multiple : faites glisser pour tracer un cadre ; faites défiler avec la barre à droite.</string>
 </resources>

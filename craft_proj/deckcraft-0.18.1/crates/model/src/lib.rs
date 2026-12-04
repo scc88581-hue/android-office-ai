@@ -243,6 +243,8 @@ pub struct MediaClip {
     pub loop_play: bool,
     pub rewind: bool,
     pub play_across_slides: bool,
+    /// Imported finite playback span, including the starting slide.
+    pub playback_slide_count: Option<u32>,
     pub hide_while_not_playing: bool,
     pub full_screen: bool,
     /// Bookmarks (name, ms).
@@ -963,6 +965,9 @@ pub struct KeptPart {
     /// Content type; empty for a relationships part.
     pub content_type: String,
     pub xml: String,
+    /// Opaque package metadata, shared across undo snapshots.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub binary: Option<Arc<Vec<u8>>>,
     /// Full relationship type linking it, empty when only its sibling parts point at it.
     pub rel_type: String,
     /// Linked from the package root rather than from the presentation part.

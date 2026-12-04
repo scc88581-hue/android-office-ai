@@ -9,7 +9,7 @@ import {
   validateFiles,
   type UploadTask,
 } from '../attachments.js'
-import type { BrowserPage, FileAttachment } from './types.js'
+import type { FileAttachment } from './types.js'
 
 export type DraftAttachment = {
   editImage?: boolean
@@ -20,7 +20,7 @@ export type DraftAttachment = {
   previewUrl: string | null
 }
 
-type Draft = { page?: BrowserPage; text: string; attachments: DraftAttachment[] }
+type Draft = { text: string; attachments: DraftAttachment[] }
 
 export const EMPTY_DRAFT: Draft = { text: '', attachments: [] }
 
@@ -56,16 +56,13 @@ const updateDraft = (sessionId: string | null, update: (draft: Draft) => Draft) 
       }
     }
     const drafts = new Map(state.drafts)
-    if (draft.text || draft.page || draft.attachments.length > 0) {
+    if (draft.text || draft.attachments.length > 0) {
       drafts.set(sessionId, draft)
     } else {
       drafts.delete(sessionId)
     }
     return { drafts }
   })
-
-export const setDraftPage = (sessionId: string | null, page?: BrowserPage) =>
-  updateDraft(sessionId, draft => ({ ...draft, page }))
 
 export const setDraftText = (sessionId: string | null, text: string) =>
   updateDraft(sessionId, (draft) => ({ ...draft, text }))

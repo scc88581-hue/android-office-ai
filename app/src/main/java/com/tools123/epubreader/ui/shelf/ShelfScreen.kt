@@ -149,10 +149,28 @@ class ShelfChrome {
     var visible by mutableStateOf(true)
 }
 
+private const val STORE_URL = "https://play.google.com/store/apps/details?id=com.tools123.epubreader"
+private const val CHANGELOG_URL_ZH = "https://www.nibfox.com/zh/changelog.html"
+private const val CHANGELOG_URL_EN = "https://www.nibfox.com/changelog.html"
+
+/** Opens Google Play, falling back to the web listing when no Play Store is installed. */
+private fun openStoreListing(context: android.content.Context) {
+    val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
+        .setPackage("com.android.vending")
+    if (runCatching { context.startActivity(market) }.isSuccess) return
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(STORE_URL))) }
+}
+
+/** Opens the server-hosted changelog in the user's language. */
+private fun openChangelog(context: android.content.Context) {
+    val language = context.resources.configuration.locales[0].language
+    val url = if (language == "zh") CHANGELOG_URL_ZH else CHANGELOG_URL_EN
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+}
+
 @Composable
 fun ShelfScreen(
     onOpenBook: (String) -> Unit,
-    onOpenWeb: (String) -> Unit,
     onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTasks: () -> Unit,
@@ -337,6 +355,16 @@ fun ShelfScreen(
             TaskListEntry(
                 tasks = ShelfFiles.liveTasks(state.bookTasks.values, state.books),
                 onClick = onOpenTasks,
+            )
+            Tools123IconAction(
+                icon = Tools123Icons.star,
+                description = stringResource(R.string.shelf_open_store),
+                onClick = { openStoreListing(context) },
+            )
+            Tools123IconAction(
+                icon = Tools123Icons.history,
+                description = stringResource(R.string.shelf_changelog),
+                onClick = { openChangelog(context) },
             )
             Tools123IconAction(
                 icon = Tools123Icons.sort,
@@ -607,7 +635,6 @@ fun ShelfScreen(
                                 // as the library list below — not a generic disclosure arrow. A book
                                 // source points at its id, a device source at its path.
                                 val sourceFormat: BookFormat? = when (source.kind) {
-                                    ReadingSourceKind.WEB -> null
                                     ReadingSourceKind.BOOK -> state.books.firstOrNull { it.id == source.target }?.documentFormat
                                     ReadingSourceKind.FILE, ReadingSourceKind.ARCHIVE ->
                                         BookFormats.fromFileName(source.target)
@@ -617,9 +644,6 @@ fun ShelfScreen(
                                     label = source.title,
                                     leading = {
                                         when (source.kind) {
-                                            ReadingSourceKind.WEB -> Icon(
-                                                painterResource(Tools123Icons.globe), contentDescription = null,
-                                                modifier = Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                             ReadingSourceKind.ARCHIVE -> Icon(
                                                 painterResource(Tools123Icons.compress), contentDescription = null,
                                                 modifier = Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -628,7 +652,6 @@ fun ShelfScreen(
                                     },
                                     onClick = {
                                         when (source.kind) {
-                                            ReadingSourceKind.WEB -> onOpenWeb(source.target)
                                             ReadingSourceKind.BOOK -> onOpenBook(source.target)
                                             ReadingSourceKind.ARCHIVE -> vm.reopenArchive(source)
                                             ReadingSourceKind.FILE -> {

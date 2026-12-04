@@ -56,6 +56,7 @@ impl OptimizeStage {
 pub type Optimized = (Arc<Vec<u8>>, OptimizeReport);
 
 /// What an optimization needs, independent of the session.
+#[derive(Clone)]
 pub struct OptimizeJob {
     cos: pdfcraft_cos::Document,
     settings: optimize::Settings,
@@ -91,6 +92,33 @@ impl OptimizeJob {
     /// error, so a worker thread always reports back.
     pub fn run(self, mut progress: impl FnMut(OptimizeStage) -> bool) -> Result<Optimized, EditError> {
         guard(move || self.work(&mut progress)).map_err(EditError::Optimize)?
+    }
+
+    /// Try bounded image settings on fresh snapshots to avoid cumulative JPEG damage.
+    /// A strict target never publishes a larger file as a successful result.
+    pub fn run_to_size(self, limit: usize, mut progress: impl FnMut(OptimizeStage) -> bool) -> Result<Optimized, EditError> {
+        let mut smallest = usize::MAX;
+        let mut previous = self.settings.clone();
+        for preset in [None, Some((144.0, 65)), Some((96.0, 50)), Some((72.0, 35))] {
+            let mut attempt = self.clone();
+            if let Some((ppi, quality)) = preset {
+                for image in [&mut attempt.settings.color, &mut attempt.settings.gray] {
+                    image.downsample = true;
+                    image.target_ppi = image.target_ppi.min(ppi);
+                    image.above_ppi = image.target_ppi;
+                    image.compression = optimize::Compression::Jpeg(match image.compression {
+                        optimize::Compression::Jpeg(q) => q.min(quality),
+                        _ => quality,
+                    });
+                }
+                if previous == attempt.settings { continue; }
+                previous = attempt.settings.clone();
+            }
+            let result = attempt.run(&mut progress)?;
+            if result.0.len() <= limit { return Ok(result); }
+            smallest = smallest.min(result.0.len());
+        }
+        Err(EditError::Optimize(format!("Target size could not be reached. Smallest result: {:.2} MB.", smallest as f64 / 1_000_000.0)))
     }
 
     fn work(self, progress: &mut dyn FnMut(OptimizeStage) -> bool) -> Result<Optimized, EditError> {

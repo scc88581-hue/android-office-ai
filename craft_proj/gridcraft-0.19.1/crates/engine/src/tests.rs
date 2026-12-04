@@ -3455,6 +3455,13 @@ fn chart_trendlines_are_added_saved_and_removed() {
     let after = chart(&s);
     assert_eq!(after.series[1].trendlines, c.series[1].trendlines);
     assert_eq!(after.series[3].trendlines, c.series[3].trendlines);
+    let single = json!({"element":"trendline","on":false,"series":1,"trendlineIndex":1});
+    s.execute("chart.addElement", single.clone()).unwrap();
+    assert_eq!(chart(&s).series[1].trendlines, c.series[1].trendlines[..1]);
+    assert_eq!(chart(&s).series[3].trendlines, c.series[3].trendlines);
+    assert!(s.execute("chart.addElement", single).is_err());
+    s.execute("edit.undo", json!({})).unwrap();
+    assert_eq!(chart(&s).series[1].trendlines, c.series[1].trendlines);
     s.execute("chart.addElement", json!({"element": "trendline", "on": false})).unwrap();
     assert!(chart(&s).series.iter().all(|se| se.trendlines.is_empty()));
     s.execute("edit.undo", json!({})).unwrap();

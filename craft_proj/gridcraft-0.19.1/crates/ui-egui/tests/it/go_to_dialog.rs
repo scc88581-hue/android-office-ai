@@ -61,6 +61,24 @@ fn place(h: &Harness) -> (usize, String) {
 }
 
 #[test]
+fn reference_field_keeps_its_draft_without_reclaiming_keyboard_focus() {
+    let mut h = harness();
+    h.set_size(vec2(400.0, 740.0));
+    control(&mut h, "ui.dialog", json!({"name": "goTo"}));
+    h.input_mut().events.push(Event::Text("B14".into()));
+    h.run_steps(3);
+    let field = h.ctx.memory(|memory| memory.focused()).expect("the reference field has initial focus");
+    assert!(h.state().dialog.as_ref().unwrap().values["reference"].as_str().unwrap().contains("B14"));
+    h.ctx.memory_mut(|memory| memory.surrender_focus(field));
+    h.set_size(vec2(400.0, 380.0));
+    h.run_steps(3);
+    h.set_size(vec2(400.0, 740.0));
+    h.run_steps(3);
+    assert_ne!(h.ctx.memory(|memory| memory.focused()), Some(field));
+    assert!(h.state().dialog.as_ref().unwrap().values["reference"].as_str().unwrap().contains("B14"));
+}
+
+#[test]
 fn double_clicking_a_name_scoped_to_another_sheet_goes_there() {
     let mut h = harness();
     control(&mut h, "ui.dialog", json!({"name": "goTo"}));

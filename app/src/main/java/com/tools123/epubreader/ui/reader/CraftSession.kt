@@ -167,18 +167,18 @@ internal object CraftSessionCache {
         return CraftSession(context.applicationContext, null, "", engine, lang).also { cached[engine] = it }
     }
 
-    fun take(context: Context, file: File, identity: String, engine: CraftEngine): CraftSession {
+    fun take(context: Context, file: File, identity: String, engine: CraftEngine, displayName: String = file.name): CraftSession {
         handler.removeCallbacks(expiry)
         val lang = craftUiLanguageTag(context)
         val previous = cached.remove(engine)
         if (!multi) clearIdle()
         val active = if (previous != null && previous.error == null && !previous.discarded && previous.uiLanguage == lang && (!previous.loaded || previous.identity == identity)) {
             (previous.web.parent as? ViewGroup)?.removeView(previous.web)
-            previous.open(file, identity)
+            previous.open(file, identity, displayName)
             previous
         } else {
             previous?.destroy()
-            CraftSession(context.applicationContext, file, identity, engine, lang)
+            CraftSession(context.applicationContext, file, identity, engine, lang, displayName)
         }
         inUse = active
         revision++
@@ -203,6 +203,7 @@ internal object CraftSessionCache {
         session.onPdfExportRequested = null
         session.onSaveRequested = null
         session.onFileExported = null
+        session.onExportFinished = null
         session.onFilePickerRequested = null
         session.endOfficeTouch()
         session.onSelectionStarted = null
@@ -231,7 +232,7 @@ internal object CraftSessionCache {
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-internal class CraftSession(context: Context, file: File?, var identity: String, val engine: CraftEngine, val uiLanguage: String = craftUiLanguageTag(context)) {
+internal class CraftSession(context: Context, file: File?, var identity: String, val engine: CraftEngine, val uiLanguage: String = craftUiLanguageTag(context), displayName: String? = file?.name) {
     var discarded by androidx.compose.runtime.mutableStateOf(false)
         private set
     var ready = false
@@ -258,7 +259,8 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
     var onPdfPage: ((Int, Int) -> Unit)? = null
     var onPdfExportRequested: ((String) -> Unit)? = null
     var onSaveRequested: ((Boolean) -> Unit)? = null
-    var onFileExported: ((String, File, Boolean, Boolean) -> Unit)? = null
+    var onFileExported: ((String, File, Boolean, Boolean, Long) -> Unit)? = null
+    var onExportFinished: ((Boolean) -> Unit)? = null
     var onFilePickerRequested: ((android.content.Intent, android.webkit.ValueCallback<Array<android.net.Uri>>) -> Unit)? = null
     var onSelectionStarted: (() -> Unit)? = null
     var onMenu: ((JSONObject) -> Unit)? = null
@@ -450,6 +452,10 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
                     } else if (message == "pdfcraft.selectionStarted" && view.hasWindowFocus()) {
                         view.performHapticFeedback(android.view.HapticFeedbackConstants.TEXT_HANDLE_MOVE)
                         result.confirm("")
+                    } else if (message == "pdfcraft.clipboard.markObjects" && view.hasWindowFocus()) {
+                        pdfObjectClipSystemTimestamp = context.getSystemService(android.content.ClipboardManager::class.java)
+                            .primaryClipDescription?.timestamp ?: 0L
+                        result.confirm("ok")
                     } else if (message.startsWith("pdfcraft.clipboard.") && view.hasWindowFocus()) {
                         ioScope.launch {
                             val reply = runCatching {
@@ -504,7 +510,7 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
                 }
             }
             setDownloadListener { _, _, _, _, _ -> Log.w("CraftReader", "Download disabled in reader") }
-            val documentQuery = if (file != null) "&document=${Uri.encode("/document/$token.${file.extension}")}&name=${Uri.encode(file.name)}" else ""
+            val documentQuery = if (file != null) "&document=${Uri.encode("/document/$token.${file.extension}")}&name=${Uri.encode(displayName ?: file.name)}" else ""
             loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/craft/host.html?engine=${engine.asset}&lang=${Uri.encode(uiLanguage)}$documentQuery")
         }
     }
@@ -532,7 +538,10 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
                     }
                 }
             }
-            val params = entries.singleOrNull()?.let { it.put("kind", if (it.has("url")) "image" else "text") }
+            // In selection mode paste external text as a selected page object. In the
+            // text editor a single text item belongs at the current insertion point.
+            val single = entries.singleOrNull()?.takeUnless { interactionMode == "select" && it.has("text") }
+            val params = single?.let { it.put("kind", if (it.has("url")) "image" else "text") }
                 ?: JSONObject().put("kind", "items").put("items", org.json.JSONArray(entries))
             return command("pasteSystem", params)
         } finally { tokens.forEach { pasteImages.remove(it) } }
@@ -591,7 +600,7 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
                 onChanged?.invoke()
                 return
             }
-            if (engine == CraftEngine.PDF && packet.optString("event") == "readingBars") {
+            if ((engine == CraftEngine.PDF || engine == CraftEngine.DECK) && packet.optString("event") == "readingBars") {
                 readingBarsHidden = packet.optBoolean("hidden")
                 onChanged?.invoke()
                 return
@@ -615,6 +624,10 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
             }
             if (packet.optString("event") == "file") {
                 receiveFile(packet)
+                return
+            }
+            if (engine == CraftEngine.PDF && packet.optString("event") == "exportFinished") {
+                onExportFinished?.invoke(packet.optBoolean("written"))
                 return
             }
             if (packet.optString("event") == "pdfExport") {
@@ -740,7 +753,8 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
 
     private fun receiveFile(packet: JSONObject) {
         val id = packet.optString("id")
-        if (id.length !in 1..80) return
+        val receipt = packet.optLong("receipt")
+        if (id.length !in 1..80) { finishFileExport(receipt, false); return }
         val name = packet.optString("name").ifBlank { "export" }
         val data = filePackets.getOrPut(id) { StringBuilder() }
         if (!fileNames.containsKey(id)) fileNames[id] = name
@@ -748,6 +762,7 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
         if (packet.optInt("offset") != data.length || data.length > 90_000_000 || chunk.length > 40_000) {
             filePackets.remove(id)
             fileNames.remove(id)
+            finishFileExport(receipt, false)
             return
         }
         data.append(chunk)
@@ -762,11 +777,21 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
                 require(file.length() in 1..64L * 1024 * 1024)
                 kotlinx.coroutines.withContext(Dispatchers.Main) {
                     val callback = onFileExported
-                    if (!destroyed && callback != null) { callback(stored, file, packet.optBoolean("groupedImages"), packet.optBoolean("attachment")); decoded = null }
+                    if (!destroyed && callback != null) {
+                        callback(stored, file, packet.optBoolean("groupedImages"), packet.optBoolean("attachment"), receipt)
+                        decoded = null
+                    } else finishFileExport(receipt, false)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { Log.e("CraftReader", "Export decoding failed", e) }
+            catch (e: Exception) { Log.e("CraftReader", "Export decoding failed", e); finishFileExport(receipt, false) }
             finally { decoded?.delete() }
+        }
+    }
+
+    fun finishFileExport(receipt: Long, written: Boolean) {
+        if (receipt !in 1L..0xffff_ffffL) return
+        handler.post {
+            if (!destroyed) web.evaluateJavascript("window.craftCommand(crypto.randomUUID(),'exportAck',{receipt:$receipt,written:$written})", null)
         }
     }
 
@@ -801,7 +826,7 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
         web.evaluateJavascript("window.craftCommand(${JSONObject.quote(replyId)},\"aiResult\",$params)", null)
     }
 
-    fun open(file: File, nextIdentity: String) {
+    fun open(file: File, nextIdentity: String, displayName: String = file.name) {
         endOfficeTouch()
         check(error == null && !destroyed)
         if (identity == nextIdentity) {
@@ -817,7 +842,7 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
         web.evaluateJavascript("window.craftMenuReset&&window.craftMenuReset()", null)
         Log.i("CraftReader", "PERF instance=$instance reuse WASM, replace document")
         val url = org.json.JSONObject.quote("/document/${document.first}.${file.extension}")
-        val name = org.json.JSONObject.quote(file.name)
+        val name = org.json.JSONObject.quote(displayName)
         val action = { web.evaluateJavascript("window.openCraftDocument($url, $name)", null) }
         if (hostLoaded) action() else pendingOpen = action
     }
@@ -871,6 +896,7 @@ internal class CraftSession(context: Context, file: File?, var identity: String,
         onPdfExportRequested = null
         onSaveRequested = null
         onFileExported = null
+        onExportFinished = null
         onFilePickerRequested = null
         onSelectionStarted = null
         onMenu = null

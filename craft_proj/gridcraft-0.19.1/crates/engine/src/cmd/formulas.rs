@@ -937,10 +937,6 @@ fn calc_options(s: &mut Session, p: &Json) -> Result<Json> {
         Some("automatic") => Some(CalcMode::Automatic),
         _ => None,
     };
-    if p.as_object().is_some_and(|o| o.is_empty()) {
-        s.ui_requests.push(crate::UiRequest::Dialog("mobileCalcOptions".into(), json!({})));
-        return super::ok();
-    }
     let settings = |c: &gridcraft_model::CalcSettings| json!({
         "mode": format!("{:?}", c.mode),
         "iterative": c.iterative,
@@ -948,8 +944,9 @@ fn calc_options(s: &mut Session, p: &Json) -> Result<Json> {
         "maxChange": c.max_change,
         "precisionAsDisplayed": c.precision_as_displayed,
     });
-    if p.as_object().is_some_and(|o| o.len() == 1) && mode == Some(s.doc()?.wb.calc.mode) {
-        return Ok(settings(&s.doc()?.wb.calc));
+    let current = &s.doc()?.wb.calc;
+    if p.as_object().is_some_and(|o| o.is_empty() || (o.len() == 1 && mode == Some(current.mode))) {
+        return Ok(settings(current));
     }
     edit(s, |cx| {
         let before = cx.wb.calc.clone();

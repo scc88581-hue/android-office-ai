@@ -118,7 +118,7 @@ pub fn ui(app: &mut SlideApp, ui: &mut Ui) {
         }
     }
     let (clicked, secondary, moved) = ctx.input(|i| (i.pointer.primary_clicked(), i.pointer.secondary_clicked(), i.pointer.delta().length() > 0.0));
-    if moved {
+    if moved || (crate::mobile::narrow(&ctx) && ctx.input(|i| i.pointer.any_down())) {
         show.last_move = now;
     }
     let full = ui.max_rect();
@@ -781,6 +781,7 @@ fn draw_bars(ui: &mut Ui, show: &mut Show, f: &Fr, painter: &egui::Painter, out:
                 .max_rect(Rect::from_min_max(pos2(bar.max.x - 260.0, bar.min.y), bar.max))
                 .layout(egui::Layout::right_to_left(egui::Align::Center)),
         );
+        *child.visuals_mut() = egui::Visuals::dark();
         if crate::mobile::narrow(ctx) {
             child.spacing_mut().interact_size = vec2(48., reading_bar_height(ctx));
         }
@@ -798,9 +799,13 @@ fn draw_bars(ui: &mut Ui, show: &mut Show, f: &Fr, painter: &egui::Painter, out:
             show.apply(a, doc, now);
         }
     } else if crate::mobile::narrow(ctx) && !show.grid {
+        if !show.pointer_awake(now) && !show.zoom_arm { return; }
+        ctx.request_repaint_after(std::time::Duration::from_millis(300));
         let bar = tool_bar_rect(full);
-        painter.rect_filled(bar, CornerRadius::same(12), Color32::from_black_alpha(180));
+        painter.rect_filled(bar, CornerRadius::same(12), Color32::from_gray(36));
         let mut controls = ui.new_child(egui::UiBuilder::new().max_rect(bar).layout(egui::Layout::right_to_left(egui::Align::Center)));
+        *controls.visuals_mut() = egui::Visuals::dark();
+        controls.visuals_mut().override_text_color = Some(Color32::WHITE);
         controls.spacing_mut().interact_size.y = bar.height();
         if controls.button(tr("End")).clicked() { out.keep = false; }
         egui::ScrollArea::horizontal().id_salt("phone-show-controls").show(&mut controls, |ui| {

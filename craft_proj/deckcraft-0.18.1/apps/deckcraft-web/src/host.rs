@@ -83,7 +83,7 @@ impl Bridge {
         // Exports and Print are copies.
         let bridge = self.clone();
         services.download = Some(Box::new(move |name: &str, bytes: &[u8]| {
-            if let Err(e) = bridge.post_save(name, bytes, false) {
+            if let Err(e) = bridge.post_save(name, bytes, true) {
                 log::error!("couldn't hand {name} to the page: {e}");
             }
         }));
@@ -117,7 +117,7 @@ impl Bridge {
     /// After each frame: tell the host when unsaved changes appear or go away (the crate does not
     /// repeat a state it already reported).
     pub fn report_dirty(&self, app: &SlideApp) {
-        self.host.post_dirty(app.session.documents().iter().any(|d| d.is_dirty()));
+        self.host.post_dirty(app.has_notes_draft() || app.session.documents().iter().any(|d| d.is_dirty()));
     }
 
     fn post_save(&self, path: &str, bytes: &[u8], save_as: bool) -> Result<(), String> {

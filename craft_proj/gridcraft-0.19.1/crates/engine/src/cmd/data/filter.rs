@@ -123,6 +123,16 @@ pub(super) fn filter_by(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({"hiddenRows": hidden}))
 }
 
+/// Character-wise Unicode lowercase key matching `gridcraft_core::compare_text`'s final tie-breaker
+/// (avoiding `str::to_lowercase`'s context-sensitive Greek final sigma).
+fn filter_case_key(s: &str) -> String {
+    // Padded labels match ordinary labels. A cell containing only spaces is
+    // still a distinct text value, whereas the empty key selects (Blanks).
+    let trimmed = s.trim();
+    let key = if trimmed.is_empty() { s } else { trimmed };
+    key.chars().flat_map(char::to_lowercase).collect()
+}
+
 /// Does a value pass a custom comparison (`>`, `=*abc*`, `<>x`…)?
 fn custom_ok(v: &Value, text: &str, op: &str, crit: &str) -> bool {
     let num = gridcraft_core::parse::parse_number_text(crit);
@@ -130,9 +140,12 @@ fn custom_ok(v: &Value, text: &str, op: &str, crit: &str) -> bool {
         (Some(a), Some(b)) => a.partial_cmp(&b),
         // A numeric ordering comparison only matches numbers; blanks and text never do.
         (None, Some(_)) if matches!(op, "<" | "<=" | ">" | ">=") => None,
-        _ => Some(gridcraft_core::compare_text(text, crit)),
+        _ => {
+            let (lhs, rhs) = if matches!(op, "=" | "<>") { (text.trim(), crit.trim()) } else { (text, crit) };
+            Some(gridcraft_core::compare_text(lhs, rhs))
+        }
     };
-    let wild = || crate::cmd::edit::wildcard(&text.to_lowercase(), &crit.to_lowercase());
+    let wild = || crate::cmd::edit::wildcard(&text.trim().to_lowercase(), &crit.trim().to_lowercase());
     match op {
         "=" => {
             if crit.contains(['*', '?']) {
@@ -160,7 +173,6 @@ fn custom_ok(v: &Value, text: &str, op: &str, crit: &str) -> bool {
     }
 }
 
-/// The filter's "(Blanks)" group: truly empty cells and zero-length text such as a `=""` result.
 fn filter_blank(v: &Value) -> bool {
     v.is_empty() || matches!(v, Value::Text(t) if t.is_empty())
 }
@@ -208,6 +220,11 @@ pub(crate) fn apply_filter(wb: &mut Workbook, sheet: usize) {
             col_stats.insert(i, (thr, avg));
         }
     }
+    let selected_keys: std::collections::HashMap<_, std::collections::HashSet<_>> = af.criteria.iter().enumerate()
+        .filter_map(|(i, (_, criterion))| match criterion {
+            FilterCriterion::Values { values, .. } => Some((i, values.iter().map(|v| filter_case_key(v)).collect())),
+            _ => None,
+        }).collect();
     for row in r.start.row + 1..=r.end.row {
         let mut visible = true;
         for (i, (off, crit)) in af.criteria.iter().enumerate() {
@@ -215,11 +232,11 @@ pub(crate) fn apply_filter(wb: &mut Workbook, sheet: usize) {
             let v = sh.value(c);
             let text = crate::display::cell_text(wb, sh, c);
             let ok = match crit {
-                FilterCriterion::Values { values, blanks } => {
+                FilterCriterion::Values { blanks, .. } => {
                     if filter_blank(&v) {
-                        *blanks
+                        *blanks || selected_keys.get(&i).is_some_and(|keys| keys.contains(""))
                     } else {
-                        values.iter().any(|x| x.eq_ignore_ascii_case(&text) || x.eq_ignore_ascii_case(&v.display()))
+                        selected_keys.get(&i).is_some_and(|keys| keys.contains(&filter_case_key(&text)) || keys.contains(&filter_case_key(&v.display())))
                     }
                 }
                 FilterCriterion::Custom { a, b, and } => {
@@ -308,6 +325,10 @@ pub fn filter_values_in(wb: &Workbook, sheet: usize, col: u32, range: RangeRef) 
     let off=col.saturating_sub(range.start.col);
     let selected=sh.autofilter.as_ref().filter(|af| af.range==range)
         .and_then(|af| af.criteria.iter().find(|(o,_)|*o==off).map(|(_,c)|c));
+    let active: std::collections::HashSet<_> = match selected {
+        Some(FilterCriterion::Values { values, .. }) => values.iter().map(|v| filter_case_key(v)).collect(),
+        _ => Default::default(),
+    };
     let mut seen = std::collections::BTreeMap::new();
     for row in range.start.row + 1..=range.end.row.min(range.start.row + 1_000_000) {
         let c = CellRef::new(row, col);
@@ -315,11 +336,11 @@ pub fn filter_values_in(wb: &Workbook, sheet: usize, col: u32, range: RangeRef) 
         let blank = filter_blank(&v);
         let t = if blank { "(Blanks)".to_string() } else { crate::display::cell_text(wb, sh, c) };
         let on = match selected {
-            Some(FilterCriterion::Values { values, blanks }) => {
+            Some(FilterCriterion::Values { blanks, .. }) => {
                 if blank {
-                    *blanks
+                    *blanks || active.contains("")
                 } else {
-                    values.iter().any(|x| x.eq_ignore_ascii_case(&t))
+                    active.contains(&filter_case_key(&t)) || active.contains(&filter_case_key(&v.display()))
                 }
             }
             _ => true,

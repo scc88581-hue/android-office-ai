@@ -2,6 +2,18 @@
 use std::cell::{Cell, RefCell};
 use serde_json::{Value, json};
 use wasm_bindgen::{JsCast, closure::Closure};
+use std::sync::Arc;
+
+type AfterExport = Box<dyn FnOnce(&mut crate::PdfCraftApp) + Send>;
+type AndroidExport = crate::mobile_delivery::PendingFile<std::vec::IntoIter<(String, Arc<Vec<u8>>)>, AfterExport>;
+struct OriginalSave {
+    token: u32,
+    request: Option<String>,
+    document: u64,
+    redactions: usize,
+    lost_redaction: bool,
+    snapshot: pdfcraft_engine::PreparedSave,
+}
 thread_local! {
     static QUEUE: RefCell<Vec<(Value, Vec<js_sys::ArrayBuffer>)>> = const { RefCell::new(Vec::new()) };
     static INSTALLED: Cell<bool> = const { Cell::new(false) };
@@ -9,8 +21,24 @@ thread_local! {
 }
 thread_local! {
     static HOST_DOCUMENT: Cell<Option<u64>> = const { Cell::new(None) };
+    static EXPORT: RefCell<Option<AndroidExport>> = const { RefCell::new(None) };
+    static ORIGINAL_SAVE: RefCell<Option<OriginalSave>> = const { RefCell::new(None) };
 }
-pub(crate) fn bind_document(id: u64) { HOST_DOCUMENT.with(|v| v.set(Some(id))); }
+pub(crate) fn bind_document(id: u64) {
+    HOST_DOCUMENT.with(|v| v.set(Some(id)));
+    EXPORT.with(|v| v.take());
+    ORIGINAL_SAVE.with(|v| v.take());
+}
+pub(crate) fn applying_redaction(document: u64, applied_before: usize) {
+    ORIGINAL_SAVE.with(|slot| {
+        if let Some(save) = slot.borrow_mut().as_mut()
+            && save.document == document && applied_before < save.redactions {
+            // A new Apply on an Undo branch replaces a redaction from the snapshot.
+            // This becomes relevant only if that snapshot is actually written.
+            save.lost_redaction = true;
+        }
+    });
+}
 fn check_document(id: u64) -> Result<(), String> {
     if HOST_DOCUMENT.with(Cell::get) == Some(id) { Ok(()) } else { Err("The open document has changed".into()) }
 }
@@ -79,6 +107,38 @@ thread_local! {
 
 
 impl crate::PdfCraftApp {
+    pub(crate) fn start_android_export(&mut self, files: Vec<(String, Arc<Vec<u8>>)>, after: AfterExport) {
+        if EXPORT.with(|slot| slot.borrow().is_some()) {
+            self.notify_tr("An export is already in progress.");
+            return;
+        }
+        self.send_next_export(crate::mobile_delivery::PendingFile::new(files.into_iter(), after));
+    }
+
+    fn send_next_export(&mut self, mut batch: AndroidExport) {
+        if let Some((name, bytes)) = batch.next() {
+            if crate::editing::post_file_to_parent(&name, &bytes, false, false, Some(batch.token())) {
+                EXPORT.with(|slot| slot.replace(Some(batch)));
+            } else {
+                post_parent(&json!({"type":"craft:exportFinished","written":false}));
+                self.notify_fmt("Couldn't write {name}: {e}", &[("name", &name), ("e", "Android export unavailable")]);
+            }
+        } else if let Some(done) = batch.finish() {
+            done(self);
+            post_parent(&json!({"type":"craft:exportFinished","written":true}));
+        }
+    }
+
+    fn android_export_ack(&mut self, token: u32, written: bool) {
+        if let Some(mut batch) = EXPORT.with(|slot| slot.take()) {
+            if !batch.acknowledge(token, written) { EXPORT.with(|slot| slot.replace(Some(batch))); }
+            else if written { self.send_next_export(batch); }
+            else {
+                self.notify_tr("Export failed. The source pages were kept.");
+                post_parent(&json!({"type":"craft:exportFinished","written":false}));
+            }
+        }
+    }
 
     pub(crate) fn android_commands(&mut self, ctx: &egui::Context) {
         // Only resize the embedded canvas for dialogs. Normal document editing
@@ -226,6 +286,10 @@ impl crate::PdfCraftApp {
                 }
                 match action {
 
+                    "exportAck" => {
+                        self.android_export_ack(p["receipt"].as_u64().and_then(|v| u32::try_from(v).ok()).unwrap_or(0), p["written"].as_bool() == Some(true));
+                        Ok(json!({}))
+                    }
                     "viewState" => Ok(json!({"dirty":self.has_unsaved_work(i)})),
 
                     "mode" => {
@@ -281,6 +345,7 @@ impl crate::PdfCraftApp {
                         view.pin_page_thumb = mode != "read";
                         let edit_selection = view.object_mode && mode == "edit";
                         view.object_mode = matches!(mode, "select" | "single" | "multi");
+                        view.mobile_return_to_objects = view.object_mode;
                         view.clear_selection();
                         if edit_selection {
                             let mut objects = std::mem::take(&mut view.objects);
@@ -450,7 +515,8 @@ impl crate::PdfCraftApp {
                     }
                     "pasteSystem" => {
                         let view = &self.views[i];
-                        if self.quick_tool != crate::QuickTool::AddText || !self.session.get(id).is_some_and(|d| d.allows_modification()) {
+                        let object_selection = self.quick_tool == crate::QuickTool::EditText && view.object_mode;
+                        if !(self.quick_tool == crate::QuickTool::AddText || object_selection) || !self.session.get(id).is_some_and(|d| d.allows_modification()) {
                             return Err("PDF editing required".into());
                         }
                         let page = view.paste_target.map_or(view.current, |t| t.0);
@@ -1059,11 +1125,44 @@ impl crate::PdfCraftApp {
                         Ok(blob(&bytes))
                     }
                     "save" => {
-                        let bytes = self.session.save_bytes(id).map_err(|e| e.to_string())?;
-                        if p["savingOriginal"].as_bool() == Some(true) {
-                            self.session.mark_saved(id, bytes.clone(), None).map_err(|e| e.to_string())?;
+                        let original = p["savingOriginal"].as_bool() == Some(true);
+                        if original && ORIGINAL_SAVE.with(|slot| slot.borrow().is_some()) {
+                            return Err("A save is already in progress".into());
                         }
-                        Ok(blob(&bytes))
+                        if original && crate::editing::restores_saved_redactions(&self.views[i]) {
+                            return Ok(json!({"requiresCopy":true}));
+                        }
+                        if !self.flatten_fill_sign_for_save(id) {
+                            return Err("Unable to flatten Fill & Sign marks for saving".into());
+                        }
+                        if original {
+                            let token = crate::mobile_delivery::new_token();
+                            let snapshot = self.session.prepare_disk_save(id).map_err(|e| e.to_string())?;
+                            let mut result = blob(&snapshot.bytes);
+                            ORIGINAL_SAVE.with(|slot| slot.replace(Some(OriginalSave {
+                                token, request: p["saveRequest"].as_str().map(str::to_owned), document: id.0,
+                                redactions: self.views[i].redactions_applied, lost_redaction: false, snapshot,
+                            })));
+                            result["saveReceipt"] = json!(token);
+                            Ok(result)
+                        } else {
+                            Ok(blob(&self.session.save_bytes(id).map_err(|e| e.to_string())?))
+                        }
+                    },
+                    "originalSaveResult" => {
+                        check_document(id.0)?;
+                        let token = p["receipt"].as_u64();
+                        let key = p["saveRequest"].as_str();
+                        let save = ORIGINAL_SAVE.with(|slot| {
+                            if slot.borrow().as_ref().is_some_and(|s| s.document == id.0 &&
+                                (Some(u64::from(s.token)) == token || (key.is_some() && key == s.request.as_deref()))) { slot.take() } else { None }
+                        }).ok_or("Stale save receipt")?;
+                        if p["written"].as_bool() == Some(true) {
+                            self.views[i].redactions_downloaded = save.redactions;
+                            self.views[i].saved_redactions_cut_off |= save.lost_redaction;
+                            self.session.finish_disk_save(save.snapshot).map_err(|e| e.to_string())?;
+                        }
+                        Ok(json!({"dirty":self.has_unsaved_work(i)}))
                     },
 
                     _ => Err("Command not allowed in current mode".into()),
@@ -1164,7 +1263,9 @@ fn pdf_tool(p: &Value) -> Result<Value, String> {
 
             if page>=count{return Err("Page outside document".into());}
 
-            let bytes=pdfcraft_engine::export::Exporter::new(doc).png(page,144.0)?;
+            let info = &doc.info.pages[page];
+            let dpi = page_render_dpi(p, f64::from(info.width), f64::from(info.height))?;
+            let bytes=pdfcraft_engine::export::Exporter::new(doc).png(page,dpi)?;
 
             return Ok(blob(&bytes));
 
@@ -1260,6 +1361,22 @@ thread_local! {
 
 }
 
+fn page_render_dpi(params: &Value, width: f64, height: f64) -> Result<f64, String> {
+    if !(width > 0.0 && height > 0.0 && width.is_finite() && height.is_finite()) {
+        return Err("Invalid PDF page size".into());
+    }
+    let dpi = if let Some(value) = params.get("dpi") {
+        value.as_f64().filter(|v| v.is_finite() && (18.0..=1200.0).contains(v)).ok_or("Invalid export DPI")?
+    } else if let Some(value) = params.get("width") {
+        let pixels = value.as_u64().filter(|v| *v > 0).ok_or("Invalid render width")?;
+        (72.0 * pixels as f64 / width).clamp(18.0, 1200.0)
+    } else { 144.0 };
+    if (width * dpi / 72.0).ceil() * (height * dpi / 72.0).ceil() > 24_000_000.0 {
+        return Err("This page is too large at the selected resolution. Choose a lower DPI.".into());
+    }
+    Ok(dpi)
+}
+
 fn pdf_read_tool(p: &Value) -> Result<Value,String> {
 
     use base64::Engine as _;
@@ -1308,7 +1425,7 @@ fn pdf_read_tool(p: &Value) -> Result<Value,String> {
 
                 let info=doc.info.pages.get(page).ok_or("Page outside document")?;
 
-                let dpi=p["width"].as_f64().filter(|n|n.is_finite()).map(|width|(width.clamp(320.0,2400.0)/f64::from(info.width).max(1.0)*72.0).clamp(36.0,288.0)).unwrap_or(144.0);
+                let dpi = page_render_dpi(p, f64::from(info.width), f64::from(info.height))?;
 
                 Ok(blob(&pdfcraft_engine::export::Exporter::new(doc).png(page,dpi)?))
 

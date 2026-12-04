@@ -130,6 +130,11 @@ pub(super) fn set_props(s: &mut Session, v: &Value) -> CmdResult {
             .and_then(|_| para.props.frame.as_ref().and_then(|frame| frame.anchor_lock));
         let para = s.doc.para_mut(story, &path)?;
         para.props.overlay(&props);
+        para.props.cancel_char_indents(
+            props.indent_left_chars.is_none() && (props.indent_left.is_some() || if rtl { right } else { left }.is_some()),
+            props.indent_right_chars.is_none() && (props.indent_right.is_some() || if rtl { left } else { right }.is_some()),
+            props.indent_first.is_some() && props.indent_first_chars.is_none(),
+        );
         if let (Some(anchor_lock), Some(frame)) = (anchor_lock, para.props.frame.as_mut()) {
             frame.anchor_lock = Some(anchor_lock);
         }

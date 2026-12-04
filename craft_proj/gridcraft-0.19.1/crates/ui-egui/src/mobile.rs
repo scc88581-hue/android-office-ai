@@ -4,6 +4,10 @@ use egui::{Button, Context, Id, Ui};
 use serde_json::json;
 pub(crate) mod actions;
 pub(crate) mod sheet_options;
+mod pivot_options;
+#[path = "../../../../mobile_viewport.rs"]
+mod viewport;
+pub(crate) use viewport::layout_height;
 
 /// Pointer policy chosen by the embedding app. Standalone sheets keep their desktop gestures.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -20,9 +24,9 @@ impl Interaction {
 }
 
 pub(crate) fn enabled(ctx: &Context) -> bool {
-    let size = ctx.content_rect().size();
+    let width = ctx.content_rect().width();
     // A phone held sideways is short rather than narrow; its ribbon is just as unusable.
-    size.x <= 600.0 || (size.x <= 960.0 && size.y <= 520.0 && ctx.input(|i| i.has_touch_screen()))
+    width <= 600.0 || (width <= 960.0 && ctx.input(|i| i.has_touch_screen()) && layout_height(ctx) <= 520.0)
 }
 
 /// A menu row's minimum size: 20 points under a mouse; a finger needs a target it can hit, so the
@@ -112,7 +116,7 @@ const GROUPS: &[(&str, &[&str])] = &[
     ("Data", &[
         "data.sortAscending", "data.sortDescending", "data.sort", "data.reapply",
         "data.filter", "data.clearFilter", "data.filterBy", "data.advancedFilter",
-        "data.validation", "data.removeDuplicates", "data.textToColumns",
+        "data.validation", "data.removeDuplicates", "data.textToColumns", "formulas.convertToNumber",
         "data.circleInvalid", "data.consolidate", "data.group", "data.ungroup",
         "data.subtotal", "data.showDetail", "data.hideDetail", "data.showLevels",
         "data.dataTable", "data.scenarioManager", "data.goalSeek", "data.forecastSheet", "data.analysisToolPak", "data.solver",
@@ -345,7 +349,8 @@ fn activate_tool(app: &mut SheetApp, ui: &mut Ui, page: &mut Page, group: &str, 
         "home.orientation" => app.open_dialog("formatCells", json!({"tab":"Alignment"})),
         "pageLayout.theme" | "pageLayout.orientation" | "pageLayout.size" | "pageLayout.breaks"
         | "pageLayout.printArea" | "pageLayout.scaleToFit" | "data.showLevels"
-        | "pivot.grandTotals" | "pivot.subtotals" | "pivot.reportLayout" | "pivot.style" => {
+        | "pivot.grandTotals" | "pivot.subtotals" | "pivot.reportLayout" | "pivot.style"
+        | "pivot.changeSource" | "pivot.options" | "pivot.filter" => {
             sheet_options::open(app,id);
         }
         "pageLayout.pageSetup" | "pageLayout.margins" => app.open_dialog("pageSetup",json!({})),
@@ -452,7 +457,8 @@ fn selection_actions(app: &mut SheetApp, ui: &mut Ui) {
     let style = crate::ribbon::active_style(app);
     let object = app.selected_object;
     egui::Panel::bottom("grid-selection-actions").exact_size(56.0).resizable(false).show(ui, |ui| {
-        egui::ScrollArea::horizontal().id_salt("selection-actions").show(ui, |ui| {
+        egui::ScrollArea::horizontal().id_salt("selection-actions")
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible).show(ui, |ui| {
             ui.horizontal(|ui| {
                 let cells: &[(&str, &str)] = &[
                     ("Cut", "edit.cut"),
@@ -988,6 +994,32 @@ mod tests {
         for &(_, group) in GROUPS {
             for id in group { assert!(gridcraft_engine::find_command(id).is_some(), "{id}"); }
         }
+    }
+
+    #[test]
+    fn phone_pivot_tools_collect_parameters_for_the_selected_report() {
+        let mut session = gridcraft_engine::Session::new();
+        session.new_workbook();
+        session.execute("range.setValues", json!({"range":"A1","values":[["Region","Sales"],["East",10],["West",20]]})).unwrap();
+        session.execute("selection.set", json!({"range":"A1:B3"})).unwrap();
+        let created = session.execute("insert.pivotTable",json!({})).unwrap();
+        session.execute("selection.set",json!({"range":created["anchor"]})).unwrap();
+        let mut app = SheetApp::new(session,crate::Services::default());
+        sheet_options::open(&mut app,"pivot.filter");
+        let filter = app.dialog.take().unwrap();
+        assert_eq!(filter.values["fields"],json!(["Region","Sales"]));
+        assert_eq!(filter.values["pivot"],created["name"]);
+        sheet_options::open(&mut app,"pivot.options");
+        let options = app.dialog.take().unwrap();
+        assert_eq!(options.values["id"],filter.values["id"]);
+        sheet_options::open(&mut app,"pivot.changeSource");
+        let source = app.dialog.take().unwrap();
+        assert_eq!(source.command,Some("pivot.changeSource"));
+        assert_eq!(source.values["pivot"],filter.values["id"]);
+        assert!(source.fields.iter().any(|f| matches!(f,crate::dialogs::Field::Ref {key:"source",..})));
+        app.run("selection.set",json!({"range":"Z100"})).unwrap();
+        sheet_options::open(&mut app,"pivot.options");
+        assert!(app.dialog.is_none());
     }
 
     #[test]

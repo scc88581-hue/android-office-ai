@@ -18,10 +18,15 @@
     <string name="remote_pdf_save">Simpan PDF OCR</string>
     <string name="pdf_upload_confirming">Menunggu konfirmasi server</string>
     <string name="pdf_upload_timeout">Waktu unggah habis. Coba lagi untuk memeriksa apakah server sudah menerima PDF.</string>
-    <string name="pdf_comfort_reading">Baca nyaman (EPUB)</string>
+    <string name="pdf_comfort_reading">Baca PDF ini sebagai EPUB</string>
     <string name="pdf_crop_width_locked">Lebar baca terkunci. Cubit lagi untuk menyesuaikan.</string>
     <string name="pdf_restore_width">Pulihkan lebar halaman</string>
     <string name="ocr_layout_hint">Cocok untuk teks cetak bahasa Mandarin dan Inggris yang jelas, mendatar, dan satu kolom. Teks vertikal, tulisan tangan, tabel, dan beberapa kolom dapat salah dikenali atau dibaca tidak berurutan.</string>
     <string name="pdf_previous_export">Gunakan hasil ekspor sebelumnya?</string>
     <string name="pdf_dark_scan">Gelap + balik warna pindaian</string>
+    <string name="craft_save_exit">Simpan dan keluar</string>
+    <string name="craft_discard_exit">Keluar tanpa menyimpan</string>
+    <string name="pdf_show_controls_hint">Ketuk halaman untuk menampilkan alat</string>
+    <string name="craft_edit_beta">%1$s (beta)</string>
+    <string name="pdf_restored_content_save_copy">Pembatalan mengembalikan konten yang telah disensor. Simpan sebagai salinan terpisah.</string>
 </resources>

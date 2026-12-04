@@ -105,6 +105,11 @@ impl crate::SlideApp {
     }
 
     fn dismiss_overlay(&mut self, ctx: &egui::Context) -> bool {
+        if self.show.take().is_some() {
+            // The slideshow owns Back even when a tool sheet was open underneath.
+            ctx.request_repaint();
+            return true;
+        }
         if egui::Popup::is_any_open(ctx) {
             egui::Popup::close_all(ctx);
         } else if let Some(d) = self.dialog.take() {
@@ -120,8 +125,6 @@ impl crate::SlideApp {
             self.close_backstage();
         } else if self.live_tools {
             self.live_tools = false;
-        } else if self.show.take().is_some() {
-            // Exit the presentation before the underlying editor's notes.
         } else if !crate::mobile::request_return(self, ctx) {
             if !self.ui.notes { return false; }
             let _ = self.run("view.notes", json!({"on":false}));
@@ -133,6 +136,11 @@ impl crate::SlideApp {
 
     pub(crate) fn android_commands(&mut self, ctx: &egui::Context) {
         thread_local! { static LAST_MODAL: Cell<bool> = const { Cell::new(false) }; }
+        thread_local! { static PRESENTING: Cell<bool> = const { Cell::new(false) }; }
+        let presenting = self.show.is_some();
+        if PRESENTING.with(|previous| previous.replace(presenting) != presenting) {
+            post_to_host(json!({"type":"deckcraft:readingBars", "hidden":presenting}));
+        }
         let open = self.dialog.is_some();
         if LAST_MODAL.with(|previous| previous.replace(open) != open) {
             post_to_host(json!({"type":"craft:modal", "open":open}));
@@ -144,7 +152,7 @@ impl crate::SlideApp {
             let result = (|| -> Result<Value, String> {
                 if action == "save" { check_document(self.session.active().ok_or("No presentation")?.uid)?; }
                 match action {
-                    "viewState" => {let d=self.session.active().ok_or("No presentation")?; Ok(json!({"slide":d.selection.slide,"dirty":d.is_dirty(),"mode":MODE.with(Cell::get).name()}))},
+                    "viewState" => {let d=self.session.active().ok_or("No presentation")?; Ok(json!({"slide":d.selection.slide,"dirty":d.is_dirty() || self.has_notes_draft(),"mode":MODE.with(Cell::get).name()}))},
                     "restoreView" => {
                         self.session.execute("slide.go",&json!({"index":p["slide"]})).map_err(|e|e.to_string())?; self.textures.invalidate(); Ok(Value::Null)
                     },
@@ -250,6 +258,7 @@ impl crate::SlideApp {
                         r
                     }
                     "save" | "exportPdf" => {
+                        self.flush_notes_draft()?;
                         self.session.settle_composition();
                         // Save writes the presentation's own file, so it takes that file's format
                         // rather than assuming PPTX (a .deckcraft deck stays one).
@@ -262,7 +271,11 @@ impl crate::SlideApp {
                             "pdf"
                         };
                         let doc=&self.session.active().ok_or("No presentation")?.doc;
-                        let bytes=deckcraft_engine::cmd::file::save_bytes(doc, format).map_err(|e|e.to_string())?;
+                        let bytes = if action == "exportPdf" {
+                            deckcraft_engine::cmd::file::pdf_bytes(doc, p)
+                        } else {
+                            deckcraft_engine::cmd::file::save_bytes(doc, format)
+                        }.map_err(|e|e.to_string())?;
                         if action == "save" && p["savingOriginal"].as_bool() == Some(true) {
                             deckcraft_engine::cmd::file::mark_saved(&mut self.session, None).map_err(|e| e.to_string())?;
                         }

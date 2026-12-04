@@ -313,6 +313,8 @@
     <string name="shelf_clear_category">được thêm gần đây %1$s · Xóa bộ lọc</string>
     <string name="shelf_no_recent_type">Không có tệp %1$s nào được thêm trong 24 giờ qua</string>
     <string name="shelf_shortcut_count">Phím tắt trang chủ · %1$d/4</string>
+    <string name="shelf_open_store">Mở trong Google Play</string>
+    <string name="shelf_changelog">Nhật ký thay đổi</string>
     <string name="file_last_opened">Lần mở cuối cùng %1$s</string>
     <string name="file_added_date">Đã thêm %1$s</string>
     <string name="file_ai_actions">Tóm tắt AI / Hành động</string>
@@ -427,4 +429,8 @@
     <string name="ui_read_optimized">Đọc · Vừa màn hình</string>
     <string name="faq_roadmap_title">Lộ trình phát triển</string>
     <string name="faq_roadmap_body">1. Điện thoại Android: Cải thiện thao tác cảm ứng trong WordCraft, GridCraft và DeckCraft để dễ chọn văn bản, sửa ô và di chuyển đối tượng trên trang chiếu.\n\n2. Máy tính bảng Android: Bố trí thanh công cụ và bảng chỉnh sửa phù hợp với màn hình lớn và chế độ ngang để dành thêm không gian cho tài liệu.\n\n3. Công cụ tài liệu và AI: Bổ sung công cụ chỉnh sửa, định dạng và mở rộng khả năng hỗ trợ của AI cho nhiều tác vụ tài liệu hơn.\n\n4. Đồng bộ giữa các thiết bị: Tiếp tục đọc hoặc chỉnh sửa cùng một tài liệu trên thiết bị khác.</string>
+    <string name="ui_select_single">Đơn</string>
+    <string name="ui_select_multi">Nhiều</string>
+    <string name="pdf_select_mode">Chọn</string>
+    <string name="pdf_multi_select_hint">Chọn nhiều: kéo để vẽ khung; cuộn bằng thanh bên phải.</string>
 </resources>

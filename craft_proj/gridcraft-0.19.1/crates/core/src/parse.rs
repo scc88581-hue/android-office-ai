@@ -56,7 +56,7 @@ pub fn number_stored_as_text(s: &str) -> Option<f64> {
     let t = s.trim();
     // The same parentheses typed entry reads, accounting forms included: `$(5)`, `(5)%`.
     match parenthesized(t) {
-        Some(inner) if inner.strip_prefix('$').map_or(inner.as_str(), str::trim_start).starts_with(['-', '+', '(']) => None,
+        Some(inner) if currency_prefix(&inner).map_or(inner.as_str(), |(_, rest)| rest).starts_with(['-', '+', '(']) => None,
         Some(inner) => parse_plain(&inner).map(|(n, _)| -n),
         None => parse_plain(t).map(|(n, _)| n),
     }
@@ -66,7 +66,7 @@ fn parse_numeric(t: &str, sys: DateSystem) -> Option<(f64, Option<&'static str>)
     // Parenthesised negatives: (100) = -100, and the accounting forms `$(100)` and `(5)%`.
     if let Some(inner) = parenthesized(t) {
         // Excel reads no sign and no nested parentheses inside: `(-5)`, `($-5)`, `((5))`.
-        if inner.strip_prefix('$').map_or(inner.as_str(), str::trim_start).starts_with(['-', '+', '(']) {
+        if currency_prefix(&inner).map_or(inner.as_str(), |(_, rest)| rest).starts_with(['-', '+', '(']) {
             return None;
         }
         let r = parse_plain(&inner).or_else(|| parse_fraction(&inner).map(|n| (n, Some("# ?/?"))));
@@ -91,14 +91,17 @@ fn parse_unparenthesised(t: &str, sys: DateSystem) -> Option<(f64, Option<&'stat
     None
 }
 
+fn currency_prefix(text: &str) -> Option<(&'static str, &str)> {
+    ["$", "¥", "￥", "€", "£"].into_iter().find_map(|symbol| {
+        text.strip_prefix(symbol).map(|rest| (symbol, rest.trim_start()))
+    })
+}
+
 /// The number inside accounting parentheses, as plain text: `(5)` gives `5`. A dollar sign may
 /// stand before them (`$(5)` reads as `($5)`) and a percent sign after them (`(5)%` reads as
 /// `(5%)`), with spaces around either. The caller reads only a plain number or a fraction from it.
 fn parenthesized(t: &str) -> Option<String> {
-    let (currency, rest) = match t.strip_prefix('$') {
-        Some(r) => ("$", r.trim_start()),
-        None => ("", t),
-    };
+    let (currency, rest) = currency_prefix(t).unwrap_or(("", t));
     let rest = rest.strip_prefix('(')?;
     let (body, percent) = match rest.strip_suffix(')') {
         Some(b) => (b, ""),
@@ -111,7 +114,7 @@ fn parenthesized(t: &str) -> Option<String> {
 fn parse_plain(t: &str) -> Option<(f64, Option<&'static str>)> {
     let mut s = t;
     let mut neg = false;
-    let mut currency = false;
+    let mut currency = None;
     let mut percent = false;
     if let Some(r) = s.strip_prefix('-') {
         neg = true;
@@ -119,8 +122,8 @@ fn parse_plain(t: &str) -> Option<(f64, Option<&'static str>)> {
     } else if let Some(r) = s.strip_prefix('+') {
         s = r.trim_start();
     }
-    if let Some(r) = s.strip_prefix('$') {
-        currency = true;
+    if let Some((symbol, r)) = currency_prefix(s) {
+        currency = Some(symbol);
         s = r.trim_start();
         if !neg && let Some(r2) = s.strip_prefix('-') {
             neg = true;
@@ -132,7 +135,7 @@ fn parse_plain(t: &str) -> Option<(f64, Option<&'static str>)> {
         s = r.trim_end();
     }
     // Excel reads `$5` and `5%` but not `$5%`.
-    if s.is_empty() || currency && percent {
+    if s.is_empty() || currency.is_some() && percent {
         return None;
     }
     let has_sep = s.contains(',');
@@ -171,8 +174,19 @@ fn parse_plain(t: &str) -> Option<(f64, Option<&'static str>)> {
     if neg {
         n = -n;
     }
-    let fmt = if currency {
-        Some(if digits.contains('.') { "\"$\"#,##0.00" } else { "\"$\"#,##0" })
+    let fmt = if let Some(symbol) = currency {
+        Some(match (symbol, digits.contains('.')) {
+            ("¥", true) => "\"¥\"#,##0.00",
+            ("¥", false) => "\"¥\"#,##0",
+            ("￥", true) => "\"￥\"#,##0.00",
+            ("￥", false) => "\"￥\"#,##0",
+            ("€", true) => "\"€\"#,##0.00",
+            ("€", false) => "\"€\"#,##0",
+            ("£", true) => "\"£\"#,##0.00",
+            ("£", false) => "\"£\"#,##0",
+            (_, true) => "\"$\"#,##0.00",
+            (_, false) => "\"$\"#,##0",
+        })
     } else if percent {
         Some(if digits.contains('.') { "0.00%" } else { "0%" })
     } else if sci {

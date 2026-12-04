@@ -1,3 +1,4 @@
+import java.util.Properties
 import groovy.json.JsonSlurper
 import java.security.MessageDigest
 import java.util.zip.ZipFile
@@ -12,6 +13,9 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val keystoreProperties = Properties().apply {
+    rootProject.file("keystore/keystore.properties").inputStream().use { load(it) }
+}
 
 // Vendor GGML libraries stay inside an asset, outside the app linker namespace.
 // The packaged native executable loads them in its own address space.
@@ -51,7 +55,7 @@ android {
 
     defaultConfig {
         val managedAi = if (providers.gradleProperty("managedAiDeployment").orNull == "true") {
-            val config = JsonSlurper().parse(rootProject.file("private-client/model-access.json")) as Map<*, *>
+            val config = JsonSlurper().parse(rootProject.file("model-service-local/client/model-access.json")) as Map<*, *>
             (config["baseUrl"] as String).trimEnd('/') + "/ai/v1"
         } else providers.gradleProperty("managedAiEndpoint").orElse("").get()
         require(managedAi.isEmpty() || managedAi == "http://127.0.0.1:18491/v1" ||
@@ -60,8 +64,8 @@ android {
         applicationId = "com.tools123.epubreader"
         minSdk = 31
         targetSdk = 36
-        versionCode = 611
-        versionName = "1.0.611"
+        versionCode = 621
+        versionName = "1.0.621"
         ndk {
             val targetAbi = providers.gradleProperty("targetAbi").orElse("arm64-v8a").get()
             require(targetAbi == "arm64-v8a") { "Only arm64-v8a is supported; requested: $targetAbi" }
@@ -69,12 +73,21 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("keystore/${keystoreProperties.getProperty("storeFile")}")
+            storePassword = keystoreProperties.getProperty("storePassword")
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+        }
+    }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
@@ -100,11 +113,12 @@ android {
     }
     androidResources { ignoreAssetsPatterns += "*.onnx" }
     sourceSets {
-        val clientDir = if (rootProject.file("private-client/model-access.json").isFile) "private-client" else "example-client"
-        getByName("main").assets.srcDir(rootProject.file(clientDir))
+        getByName("debug").assets.srcDir(rootProject.file("browser-translate/bundle"))
+        getByName("main").assets.srcDir(rootProject.file("model-service-local/client"))
         getByName("main").assets.srcDir(genieXAssets)
         getByName("test") {
             resources.srcDirs("src/main/assets")
+            resources.srcDir(rootProject.file("browser-translate/bundle"))
         }
     }
 }

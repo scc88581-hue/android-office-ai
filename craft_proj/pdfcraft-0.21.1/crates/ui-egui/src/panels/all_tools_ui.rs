@@ -44,7 +44,7 @@ const DOCUMENT_PANELS: &[(&str, crate::RightPanel)] = &[
 
 const TILE: egui::Vec2 = vec2(148.0, 118.0);
 /// The category rail's width on a phone: room for one short name, no more.
-const COMPACT_RAIL: f32 = 92.0;
+const COMPACT_RAIL: f32 = 112.0;
 /// The category rail's width in a desktop window.
 const RAIL: f32 = 168.0;
 
@@ -85,7 +85,7 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
             ui.set_width(ui.available_width());
             let height = ui.available_height().max(1.0);
-            let rail = if app.compact.active { COMPACT_RAIL } else { RAIL };
+            let rail = if app.compact.active { COMPACT_RAIL.min(ui.available_width() * 0.32) } else { RAIL };
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = 10.0;
                 ui.allocate_ui_with_layout(vec2(rail, height), egui::Layout::top_down(egui::Align::Min), |ui| {
@@ -303,14 +303,14 @@ pub(super) fn option_button(ui: &mut egui::Ui, t: &Tokens, app: &PdfCraftApp, it
         20.0,
         icon_hue,
     );
-    // One clipped line: a half-width card can't hold a wrapped label.
+    // A 48-point card has room for two lines.
     let mut job = egui::text::LayoutJob::single_section(
         tl!(item.label).to_owned(),
         egui::TextFormat { font_id: theme::medium(14.0), color: ink, ..Default::default() },
     );
     job.wrap.max_width = (width - 46.0 - 8.0).max(1.0);
-    job.wrap.max_rows = 1;
-    job.wrap.break_anywhere = true;
+    job.wrap.max_rows = 2;
+    job.wrap.break_anywhere = false;
     let galley = ui.painter().layout_job(job);
     ui.painter().galley(
         egui::pos2(body.left_center().x + 46.0, body.center().y - galley.size().y / 2.0),

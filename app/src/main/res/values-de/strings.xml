@@ -632,7 +632,7 @@
     <string name="format_zip">ZIP</string>
     <string name="trash_category_files">Dateien</string>
     <string name="trash_category_translations">Übersetzungen</string>
-    <string name="translation_cache_hint">Gespeicherte Website- und Buchübersetzungen bleiben zur Wiederverwendung verfügbar und verfallen nie automatisch. Entfernen Sie sie hier, wenn Sie sie nicht mehr benötigen.</string>
+    <string name="translation_cache_hint">Gespeicherte Übersetzungen bleiben hier, bis du sie löschst. Du kannst alle Einträge einer Quelle oder einzelne Übersetzungen entfernen.</string>
     <string name="translation_cache_count">%1$d Einträge · %2$s</string>
     <string name="translation_cache_clear_all">Alle löschen</string>
     <string name="translation_cache_clear_day">Tag löschen</string>
@@ -892,4 +892,5 @@
     <string name="pdf_ocr_empty_page">Auf dieser Seite wurde kein Text erkannt.</string>
     <string name="office_finish_input_before_tools">Schließe die Eingabe oder den Dialog ab, um die Werkzeuge zu öffnen.</string>
     <string name="edit_original_colors">Beim Bearbeiten sehen Sie die Originalfarben des Dokuments, damit Sie Änderungen beurteilen können.</string>
+    <string name="external_web_link_unavailable">Keine App zum Öffnen dieses Links verfügbar.</string>
 </resources>

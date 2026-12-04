@@ -197,6 +197,14 @@ pub(super) const ENTRY_STYLE: &str = "ListEntry";
 
 /// Rebuild every generated list.
 pub fn update_generated(s: &mut Session) -> Result<(), CmdError> {
+    rebuild_lists(s, false)
+}
+
+pub(crate) fn update_figures(s: &mut Session) -> Result<(), CmdError> {
+    rebuild_lists(s, true)
+}
+
+fn rebuild_lists(s: &mut Session, figures_only: bool) -> Result<(), CmdError> {
     let mut i = 0;
     while i < s.doc.body.len() {
         // A list held as a field around its entries (as Word and ODT files hold them): made the
@@ -205,7 +213,12 @@ pub fn update_generated(s: &mut Session) -> Result<(), CmdError> {
         // break, are the document's and stay.
         // (The field it is made: what comes before it in its paragraph may hold other fields.)
         let mut converted = None;
-        if let Some((instr, start, last, end)) = wrapped_list(s, i) {
+        if let Some((instr, start, last, end)) = wrapped_list(s, i).filter(|(instr, ..)| !figures_only || figures_label(instr.trim_start()).is_some())
+        {
+            if matches!(s.doc.body[i].as_para().and_then(|p| p.object_at(start)), Some(InlineObject::FieldStart { locked: true, .. })) {
+                i = last + 1;
+                continue;
+            }
             // The entries between its first and last paragraphs go.
             for _ in i.saturating_add(1)..last {
                 s.doc.remove_block(StoryRef::Body, &Path::top(i + 1))?;
@@ -250,10 +263,17 @@ pub fn update_generated(s: &mut Session) -> Result<(), CmdError> {
             }
         }
         let kind = converted.or_else(|| s.doc.body.get(i).and_then(|b| b.as_para()).and_then(list_kind));
-        let Some(kind) = kind else {
+        let Some(kind) = kind.filter(|k| !figures_only || figures_label(k).is_some()) else {
             i += 1;
             continue;
         };
+        if s.doc.body[i]
+            .as_para()
+            .is_some_and(|p| p.objects.iter().any(|o| matches!(o, InlineObject::Field { instr, locked: true, .. } if instr.trim_start() == kind)))
+        {
+            i += 1;
+            continue;
+        }
         add_entry_style(s);
         if kind.starts_with("INDEX") {
             crate::cmd::index::rebuild_from(s, i, None, kind)?;
@@ -269,9 +289,9 @@ pub fn update_generated(s: &mut Session) -> Result<(), CmdError> {
             let leader = p.props.tabs.as_ref().and_then(|t| t.last()).map(|t| t.leader);
             let mut cleared = false;
             for o in &mut p.objects {
-                if let InlineObject::Field { instr, result, .. } = o
+                if let InlineObject::Field { instr, result, locked: false, .. } = o
                     && !result.is_empty()
-                    && figures_label(instr).is_some()
+                    && instr.trim_start() == kind
                 {
                     result.clear();
                     cleared = true;
@@ -292,10 +312,14 @@ pub fn update_generated(s: &mut Session) -> Result<(), CmdError> {
             .and_then(|p| p.props.tabs.as_ref()?.last().map(|t| t.leader))
             .or(saved_leader)
             .unwrap_or(TabLeader::Dot);
-        while s.doc.body.get(i + 1).and_then(|b| b.as_para()).is_some_and(|p| p.props.style.as_deref() == Some(ENTRY_STYLE)) {
+        // Existing figure entries already contribute to the page number of later captions.
+        // Resolve their pages before removing the old entries.
+        let figure_lines = figures_label(&kind).map(|_| entries_for(s, &kind));
+        while s.doc.body.get(i + 1).and_then(|b| b.as_para()).is_some_and(|p| p.props.style.as_deref() == Some(ENTRY_STYLE) && list_kind(p).is_none())
+        {
             s.doc.remove_block(StoryRef::Body, &Path::top(i + 1))?;
         }
-        let lines = entries_for(s, &kind);
+        let lines = figure_lines.unwrap_or_else(|| entries_for(s, &kind));
         let width = crate::cmd::page::sect(s).text_width();
         for (k, (text, hanging)) in lines.into_iter().enumerate() {
             let mut para = Paragraph::with_text(&text, CharProps::default()).styled(ENTRY_STYLE);

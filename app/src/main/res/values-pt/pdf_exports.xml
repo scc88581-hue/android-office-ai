@@ -18,10 +18,15 @@
     <string name="remote_pdf_save">Salvar PDF com OCR</string>
     <string name="pdf_upload_confirming">Aguardando confirmação do servidor</string>
     <string name="pdf_upload_timeout">O tempo de envio expirou. Tente novamente para verificar se o servidor recebeu o PDF.</string>
-    <string name="pdf_comfort_reading">Leitura confortável (EPUB)</string>
+    <string name="pdf_comfort_reading">Ler este PDF como EPUB</string>
     <string name="pdf_crop_width_locked">Largura de leitura fixada. Use dois dedos para reajustar.</string>
     <string name="pdf_restore_width">Restaurar largura da página</string>
     <string name="ocr_layout_hint">Indicado para texto impresso nítido em chinês e inglês, horizontal e em uma coluna. Texto vertical, manuscritos, tabelas e várias colunas podem apresentar erros de reconhecimento ou de ordem de leitura.</string>
     <string name="pdf_previous_export">Usar esta exportação anterior?</string>
     <string name="pdf_dark_scan">Escuro + inverter digitalizações</string>
+    <string name="craft_save_exit">Salvar e sair</string>
+    <string name="craft_discard_exit">Sair sem salvar</string>
+    <string name="pdf_show_controls_hint">Toque na página para mostrar os controles</string>
+    <string name="craft_edit_beta">%1$s (beta)</string>
+    <string name="pdf_restored_content_save_copy">Ao desfazer, o conteúdo ocultado foi restaurado. Salve uma cópia separada.</string>
 </resources>

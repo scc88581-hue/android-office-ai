@@ -5,6 +5,8 @@ use egui::{Button, Rect, Sense, Ui, pos2, vec2};
 use serde_json::json;
 mod tools;
 mod details;
+#[path = "../../../../mobile_viewport.rs"]
+mod viewport;
 pub(crate) use tools::Category;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -22,8 +24,8 @@ pub(crate) enum Page {
 }
 
 pub(crate) fn narrow(ctx: &egui::Context) -> bool {
-    let size = ctx.content_rect().size();
-    size.x <= 600.0 || (size.x <= 960.0 && size.y <= 520.0 && ctx.input(|i| i.has_touch_screen()))
+    let width = ctx.content_rect().width();
+    width <= 600.0 || (width <= 960.0 && ctx.input(|i| i.has_touch_screen()) && viewport::layout_height(ctx) <= 520.0)
 }
 
 fn button(ui: &mut Ui, width: f32, label: &str, selected: bool, enabled: bool) -> bool {
@@ -66,6 +68,20 @@ fn leave_special_view(app: &mut SlideApp) {
 }
 
 pub(crate) fn show(app: &mut SlideApp, ui: &mut Ui) {
+    if app.ui.notes && let Some(bottom) = app.phone_visible_height {
+        let mut rect = ui.available_rect_before_wrap();
+        if bottom > rect.top() + 44.0 && bottom < rect.bottom() {
+            rect.max.y = bottom;
+            let mut visible = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+            visible.set_clip_rect(rect.intersect(ui.clip_rect()));
+            show_content(app, &mut visible);
+            return;
+        }
+    }
+    show_content(app, ui);
+}
+
+fn show_content(app: &mut SlideApp, ui: &mut Ui) {
     let (index, count, editing) = app.session.active().map_or((0, 0, false), |d| (d.selection.slide, d.doc.slides.len(), d.selection.text.is_some()));
     if let Some(b) = &app.backstage {
         if !matches!(b.page, backstage::Page::Home | backstage::Page::Open | backstage::Page::New) {
@@ -566,7 +582,7 @@ mod tests {
         for &(_, actions) in super::tools::GROUPS {
             for &(id, _, _) in actions {
                 assert!(
-                    deckcraft_engine::find_command(id).is_some() || crate::UI_COMMANDS.iter().any(|c| c.0 == id),
+                    crate::ribbon::known(id) || super::tools::phone_action(id),
                     "unknown phone tool command: {id}"
                 );
             }

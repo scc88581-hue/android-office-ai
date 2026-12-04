@@ -116,8 +116,13 @@ pub(super) fn text_to_columns(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(o) = str_param(p, "other").and_then(|o| o.chars().next()) {
         delims.push(o);
     }
-    let fixed: Option<Vec<usize>> =
-        p.get("fixedWidths").and_then(Json::as_array).map(|a| a.iter().filter_map(|x| x.as_u64().map(|v| v as usize)).collect());
+    let fixed: Option<Vec<usize>> = if let Some(text) = p.get("widths").and_then(Json::as_str).filter(|s| !s.trim().is_empty()) {
+        let widths = text.split(',').map(|s| s.trim().parse::<u16>().ok().filter(|w| *w > 0).map(usize::from))
+            .collect::<Option<Vec<_>>>().ok_or_else(|| bad("widths", "expected positive widths separated by commas"))?;
+        Some(widths)
+    } else {
+        p.get("fixedWidths").and_then(Json::as_array).map(|a| a.iter().filter_map(|x| x.as_u64().map(|v| v as usize)).collect())
+    };
     let consecutive = bool_param(p, "treatConsecutive").unwrap_or(false);
     let quote = str_param(p, "textQualifier").and_then(|q| q.chars().next()).unwrap_or('"');
     let dest = cell_param_on(s, p, "destination", sheet)?.unwrap_or(r.start);

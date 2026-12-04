@@ -48,7 +48,10 @@ class ComparisonReaderActivity : ComponentActivity() {
                 var jump by rememberSaveable { mutableStateOf<String?>(null) }
                 val translate = rememberBookTranslationAction(id, container)
                 BackHandler { finishAndRemoveTask() }
-                ReaderScreen(id, container, jump, { jump = null }, { finishAndRemoveTask() }, { jump = it }, translate)
+                OfficeReaderGate(id, container, { finishAndRemoveTask() }, jump, { jump = null },
+                    onOpenBook = { next -> open(this@ComparisonReaderActivity, next, "") }) {
+                    ReaderScreen(id, container, jump, { jump = null }, { finishAndRemoveTask() }, { jump = it }, translate)
+                }
                 com.tools123.epubreader.ui.shot.FreeShotHost()
                 com.tools123.epubreader.billing.ProDialogHost(this@ComparisonReaderActivity)
             }

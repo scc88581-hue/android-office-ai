@@ -376,6 +376,69 @@ fn deck_with_body(n: usize, body: TextBody) -> Presentation {
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
+fn chart_labels_are_searchable_once_and_follow_visibility() {
+    use deckcraft_model::chart::{Chart, ChartType};
+    use deckcraft_model::{Shape, ShapeId, ShapeKind, Xfrm};
+
+    let mut p = deck(1);
+    let mut chart = Chart::sample(ChartType::Column);
+    chart.title = Some("Intake forecast".into());
+    chart.series[0].name = "Actual".into();
+    chart.series[0].values[0] = Some(12.5);
+    for show_labels in [true, false] {
+        chart.legend = show_labels.then(|| "b".into());
+        chart.data_labels = show_labels;
+        let mut hidden = chart.clone();
+        hidden.title = Some("Hidden chart".into());
+        let shape = Shape {
+            id: ShapeId(31), kind: ShapeKind::Chart(Box::new(chart.clone())), xfrm: Some(Xfrm::new(80.0, 60.0, 640.0, 350.0)), ..Default::default()
+        };
+        let hidden = Shape { id: ShapeId(32), hidden: true, kind: ShapeKind::Chart(Box::new(hidden)), ..shape.clone() };
+        Arc::make_mut(&mut p.slides[0]).shapes = vec![shape, hidden];
+        let text = page_text(&export(&p, &opts(PageLayout::Slides)).unwrap(), 0);
+        for label in ["Intake forecast", "Q1", "Q2", "Q3", "Q4"] {
+            assert_eq!(text.matches(label).count(), 1, "{text}");
+        }
+        for label in ["Actual", "Series 2", "Series 3", "12.5"] {
+            assert_eq!(text.matches(label).count(), usize::from(show_labels), "{text}");
+        }
+        assert!(!text.contains("Speaker notes") && !text.contains("Hidden chart"));
+    }
+}
+
+#[test]
+fn chart_text_uses_the_painted_layout_at_any_export_scale() {
+    use deckcraft_model::chart::{Chart, ChartType};
+    use deckcraft_model::{Shape, ShapeId, ShapeKind, Xfrm};
+    use deckcraft_render::{SlidePart, render_slide_part, render_slide_part_with_chart_labels};
+    use kurbo::Point;
+
+    let mut p = deck(1);
+    let mut c = Chart::sample(ChartType::Column);
+    c.axis_titles = (Some("Quarter".into()), Some("Intake".into()));
+    Arc::make_mut(&mut p.slides[0]).shapes = vec![Shape {
+        id: ShapeId(51), kind: ShapeKind::Chart(Box::new(c)), xfrm: Some(Xfrm::new(90.0, 70.0, 580.0, 290.0)), ..Default::default()
+    }];
+    let mut positions = Vec::new();
+    for (scale, offset) in [(0.5, (25.0, 12.0)), (1.25, (0.0, 0.0))] {
+        let opt = RenderOpts { scale, offset, ..Default::default() };
+        let mut labels = Vec::new();
+        let with_labels = render_slide_part_with_chart_labels(&p, 0, SlidePart::Content, &opt, Some(&mut labels));
+        assert_eq!(with_labels.pixels, render_slide_part(&p, 0, SlidePart::Content, &opt).pixels);
+        for text in ["Quarter", "Intake"] {
+            let label = labels.iter().find(|p| p.body.paragraphs[0].runs[0].text == text).unwrap();
+            let (_, x, y) = label.layout.runs[0].glyphs[0];
+            let point = label.transform * Point::new(x, y);
+            assert!(Rect::new(90.0, 70.0, 670.0, 360.0).contains(point));
+            assert_eq!(label.transform.as_coeffs()[1] < -0.9, text == "Intake");
+            positions.push(point);
+        }
+    }
+    assert!(positions[0].distance(positions[2]) < 1e-6 && positions[1].distance(positions[3]) < 1e-6);
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
 fn slide_number_field_is_recovered_from_the_page_text_layer() {
     use deckcraft_model::text::{Run, RunKind};
     let mut field = Run::new("<#>");

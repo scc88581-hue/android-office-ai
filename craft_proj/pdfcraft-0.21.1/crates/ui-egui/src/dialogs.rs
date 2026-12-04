@@ -2081,6 +2081,8 @@ fn finish_redactions_and_fields(app: &mut PdfCraftApp, req: &mut Pending) {
             if app.apply_edit(Edit::ApplyRedactions { pages: None }) {
                 if let Some(view) = app.active.and_then(|i| app.views.get_mut(i)) {
                     let delivered_undone = view.redactions_applied < view.redactions_downloaded;
+                    #[cfg(target_arch = "wasm32")]
+                    crate::android::applying_redaction(view.id.0, view.redactions_applied);
                     view.redactions_applied = view.redactions_applied.saturating_add(1);
                     // A new step clears the redo history, so the undone saved steps can't come back.
                     if view.redactions_undone_after_save > 0 || delivered_undone {

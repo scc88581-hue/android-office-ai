@@ -345,6 +345,7 @@ impl Edit {
             Edit::Flatten { comments: true, fields: false } => Label::of("Flatten comments"),
             Edit::Flatten { comments: false, fields: true } => Label::of("Flatten form fields"),
             Edit::Flatten { .. } => Label::of("Flatten"),
+            Edit::FlattenStamps => Label::of("Flatten stamps only"),
             Edit::FlattenFillSign => Label::of("Flatten Fill & Sign"),
             Edit::Protect(_) => Label::of("Protect with password"),
             Edit::RemoveProtection => Label::of("Remove security"),

@@ -754,14 +754,23 @@ impl PdfCraftApp {
         let chosen = file_stem_from_user(&opts.name);
         let renamed = !chosen.is_empty() && chosen != file_stem_from_user(&stem);
         let base = if chosen.is_empty() { stem.clone() } else { chosen };
-        if opts.separate {
-            // Each page as its own file, in a chosen folder.
+        #[cfg(target_arch = "wasm32")]
+        let android_export = crate::android_clipboard::hosted();
+        #[cfg(not(target_arch = "wasm32"))]
+        let android_export = false;
+        if opts.separate || android_export {
+            // Android binds the viewer to one source. Return even a combined extract
+            // through the host, without replacing the active tab with an unsaved one.
             let mut named = Vec::new();
-            for &p in &pages {
-                match self.session.extract(id, &[p]) {
-                    // One page the user named is saved under exactly that name.
-                    Ok(bytes) if renamed && pages.len() == 1 => named.push((format!("{base}.pdf"), bytes)),
-                    Ok(bytes) => named.push((format!("{base} (page {}).pdf", p + 1), bytes)),
+            let groups: Vec<&[usize]> = if opts.separate { pages.chunks(1).collect() } else { vec![&pages] };
+            for group in groups {
+                match self.session.extract(id, group) {
+                    Ok(bytes) => {
+                        let name = if renamed && (!opts.separate || pages.len() == 1) { format!("{base}.pdf") }
+                            else if opts.separate { format!("{base} (page {}).pdf", group[0] + 1) }
+                            else { format!("{base} (extract).pdf") };
+                        named.push((name, bytes));
+                    }
                     Err(e) => {
                         self.notify_fmt("Couldn't extract pages: {e}", &[("e", &e.to_string())]);
                         return;
@@ -779,7 +788,9 @@ impl PdfCraftApp {
                 }
                 let unchanged = app.session.get(id).map(|d| d.edit_generation()) == generation;
                 if unchanged && app.active_ids().map(|(_, active)| active) == Some(id) {
-                    app.apply_edit(pdfcraft_engine::Edit::DeletePages { pages: doomed });
+                    // The reader explicitly enabled "Delete pages after extracting".
+                    // A second prompt here would sit behind Android's results sheet.
+                    app.apply_confirmed_edit(pdfcraft_engine::Edit::DeletePages { pages: doomed });
                 } else {
                     app.notify_tr("The pages were extracted but not deleted, because the document changed while you were choosing a folder.");
                 }
@@ -848,6 +859,10 @@ impl PdfCraftApp {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = title;
+            if crate::android_clipboard::hosted() {
+                self.start_android_export(named, Box::new(after));
+                return;
+            }
             for (name, bytes) in &named {
                 if let Err(e) = crate::editing::download(name, bytes) {
                     self.notify_fmt("Couldn't download {name}: {e}", &[("name", name), ("e", &e.to_string())]);

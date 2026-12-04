@@ -119,6 +119,7 @@ enum Which {
     Comments { comments: bool, fields: bool },
     /// Fill & Sign text, marks and signatures only.
     FillSign,
+    Stamps,
 }
 
 fn selected(doc: &Document, d: &Dict, which: Which) -> bool {
@@ -134,6 +135,7 @@ fn selected(doc: &Document, d: &Dict, which: Which) -> bool {
                 comments && pdfcraft_annot::is_comment_subtype(&String::from_utf8_lossy(subtype))
             }
         }
+        Which::Stamps => subtype == b"Stamp" && !pdfcraft_annot::is_fill_sign(doc, d),
         Which::FillSign => !matches!(subtype, b"Link" | b"Popup" | b"Widget") && pdfcraft_annot::is_fill_sign(doc, d),
     }
 }
@@ -310,6 +312,11 @@ fn property_name(existing: &Dict, pending: &Dict, n: &mut u64) -> Option<String>
 /// into page content.
 pub fn flatten(doc: &mut Document, pages: &[usize], comments: bool, fields: bool) -> Result<usize, EditError> {
     flatten_which(doc, pages, Which::Comments { comments, fields })
+}
+
+/// Bake only rubber stamp annotations; handwritten signatures and other markup stay editable.
+pub fn flatten_stamps(doc: &mut Document, pages: &[usize]) -> Result<usize, EditError> {
+    flatten_which(doc, pages, Which::Stamps)
 }
 
 /// Bake Fill & Sign text, marks and signatures into `pages` and remove those annotations.

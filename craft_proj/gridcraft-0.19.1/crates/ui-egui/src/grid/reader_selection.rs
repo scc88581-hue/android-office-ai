@@ -44,7 +44,7 @@ fn handles(geo: &Geo, sheet: &Sheet, range: RangeRef) -> [Pos2; 2] {
 
 /// Workbook edit/selection handles extend the rectangle without moving or filling its contents.
 /// The fixed corner and finger offset are captured on press so crossing the opposite corner works.
-pub(super) fn edit_handles(app: &mut SheetApp, ui: &egui::Ui, geo: &Geo, sheet: &Sheet, range: RangeRef, t: &Tokens) -> bool {
+pub(super) fn edit_handles(app: &mut SheetApp, ui: &egui::Ui, geo: &Geo, sheet: &Sheet, range: RangeRef, t: &Tokens, grid: &mut egui::Response) -> bool {
     if !app.interaction.host() || !ui.is_enabled() || app.editor.is_some() || app.dialog.is_some()
         || app.message.is_some() || app.selected_object.is_some() || app.text_box_editor.is_some() {
         return false;
@@ -66,7 +66,12 @@ pub(super) fn edit_handles(app: &mut SheetApp, ui: &egui::Ui, geo: &Geo, sheet: 
         if index == 1 && crate::mobile::option(app, ui.ctx(), "fill-range") { continue; }
         let id = ui.id().with(("sheet-range-handle", index));
         let hit = egui::Rect::from_center_size(point, hit_area).intersect(clip);
-        let drag = ui.interact(hit, id, egui::Sense::drag());
+        // The corner can cover a header's filter arrow. Wait for actual movement
+        // before extending the range and pass stationary taps to the underlying grid.
+        let drag = ui.interact(hit, id, egui::Sense::click_and_drag());
+        if drag.clicked_by(egui::PointerButton::Primary) {
+            *grid = grid.union(drag.clone());
+        }
         if clip.expand(1.0).contains(point) {
             painter.circle_filled(point, draw + 1.0, t.grid_bg);
             painter.circle_filled(point, draw, t.sel_border);

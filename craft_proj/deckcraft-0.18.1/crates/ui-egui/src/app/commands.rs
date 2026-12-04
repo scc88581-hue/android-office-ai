@@ -18,6 +18,10 @@ impl SlideApp {
     /// Run a command by id (UI commands here, everything else in the engine). Errors show in the
     /// status bar and are returned.
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
+        if self.has_notes_draft() && (id.starts_with("file.") || id.starts_with("view.")
+            || (id.starts_with("slide.") && id != "slide.notes") || matches!(id, "edit.undo" | "edit.redo")) {
+            self.flush_notes_draft()?;
+        }
         let r = if UI_COMMANDS.iter().any(|c| c.0 == id) {
             self.run_ui(id, &params)
         } else if id == "file.save" && self.services.host_save.is_some() && params.get("path").is_none() {
@@ -43,6 +47,19 @@ impl SlideApp {
         r
     }
 
+    pub fn has_notes_draft(&self) -> bool {
+        self.notes_buf.2.edited && self.session.active().is_some_and(|d| d.uid == self.notes_buf.0)
+    }
+
+    pub(crate) fn flush_notes_draft(&mut self) -> Result<(), String> {
+        if self.has_notes_draft() {
+            self.session.execute("slide.notes", &json!({"body": self.notes_buf.2.body, "index": self.notes_buf.1}))
+                .map_err(|e| e.to_string())?;
+            self.notes_buf.2.edited = false;
+        }
+        Ok(())
+    }
+
     fn flag(&mut self, params: &Value, cur: bool) -> bool {
         params.get("on").and_then(Value::as_bool).unwrap_or(!cur)
     }
@@ -56,10 +73,7 @@ impl SlideApp {
             "view.reading" => self.start_show(self.session.active().map(|d| d.selection.slide).unwrap_or(0), true),
             "view.notes" => {
                 let open = self.flag(p, self.ui.notes);
-                if !open && self.notes_buf.2.edited && self.session.active().is_some_and(|d| d.uid == self.notes_buf.0 && d.selection.slide == self.notes_buf.1) {
-                    self.session.execute("slide.notes", &json!({"body":self.notes_buf.2.body, "index":self.notes_buf.1})).map_err(|e| e.to_string())?;
-                    self.notes_buf.2.edited = false;
-                }
+                if !open { self.flush_notes_draft()?; }
                 self.ui.notes = open;
             }
             "view.ruler" => self.ui.ruler = self.flag(p, self.ui.ruler),

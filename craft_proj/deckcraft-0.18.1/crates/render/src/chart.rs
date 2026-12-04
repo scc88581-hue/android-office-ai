@@ -49,6 +49,8 @@ enum Paint {
     Pattern(String, Rgba, Rgba),
     /// `a:noFill`: only the outline, if any, shows.
     Nothing,
+    /// A line series' legend key: its colour and width, and whether it carries a marker.
+    Line(Rgba, f64, bool),
 }
 
 /// The paint of fill `f` as a bar or legend key draws it; the palette's `fallback` when the file
@@ -72,6 +74,20 @@ fn fill_with(ctx: &mut RenderContext, p: &Paint, r: Rect, m: Affine) {
         }
         Paint::Pattern(name, fg, bg) => crate::pattern::fill(ctx, name, *fg, *bg, 1.0, &r.to_path(0.1), m),
         Paint::Nothing => {}
+        Paint::Line(c, width, marker) => {
+            // A short stretch of the series' line through the key's middle, with the marker on it.
+            let mid = (r.y0 + r.y1) / 2.0;
+            let mut p = BezPath::new();
+            p.move_to((r.x0, mid));
+            p.line_to((r.x1, mid));
+            ctx.set_transform(m);
+            ctx.set_paint(color(*c, 1.0));
+            ctx.set_stroke(kurbo::Stroke::new(width.min(r.height() * 0.4)));
+            ctx.stroke_path(&p);
+            if *marker {
+                ctx.fill_path(&kurbo::Circle::new(((r.x0 + r.x1) / 2.0, mid), r.height() * 0.3).to_path(0.1));
+            }
+        }
     }
 }
 
@@ -95,6 +111,13 @@ fn bar_paint(ctx: &Ctx, c: &Chart, si: usize, pi: usize, s: &deckcraft_model::ch
         return Paint::Color(series_color(ctx, c, pi));
     }
     paint_of(ctx, s.fill.as_ref(), series_color(ctx, c, si))
+}
+
+/// Colour of pie slice `i`: its `<c:dPt>` solid fill, else the palette's. Slices and legend keys share it.
+fn pie_slice_color(ctx: &Ctx, c: &Chart, s: Option<&deckcraft_model::chart::Series>, i: usize) -> Rgba {
+    s.and_then(|s| s.point_fills.iter().find(|(k, _)| *k == i))
+        .and_then(|(_, f)| if let Fill::Solid { color: cc } = f { Some(ctx.color(cc, None)) } else { None })
+        .unwrap_or_else(|| series_color(ctx, c, i))
 }
 
 fn polyline(pts: &[Point]) -> BezPath {
@@ -149,6 +172,28 @@ fn split_label(name: &str) -> String {
     }
 }
 
+/// A chart paints each label once. PDF export can keep the same shaped glyphs,
+/// mapped back from the raster to slide points, for selection and search.
+pub(crate) struct ChartCanvas<'a> {
+    raster: &'a mut RenderContext,
+    labels: Option<(&'a mut Vec<crate::PlacedText>, Affine)>,
+}
+
+impl<'a> ChartCanvas<'a> {
+    pub(crate) fn new(raster: &'a mut RenderContext, labels: Option<&'a mut Vec<crate::PlacedText>>, view: Affine) -> Self {
+        Self { raster, labels: labels.map(|labels| (labels, view.inverse())) }
+    }
+}
+
+impl std::ops::Deref for ChartCanvas<'_> {
+    type Target = RenderContext;
+    fn deref(&self) -> &RenderContext { self.raster }
+}
+
+impl std::ops::DerefMut for ChartCanvas<'_> {
+    fn deref_mut(&mut self) -> &mut RenderContext { self.raster }
+}
+
 pub(crate) struct LabelStyle {
     pub(crate) size: f64,
     pub(crate) align: Align,
@@ -157,7 +202,7 @@ pub(crate) struct LabelStyle {
     pub(crate) bold: bool,
 }
 
-pub(crate) fn label(ctx: &mut RenderContext, rctx: &Ctx, m: Affine, text: &str, r: Rect, style: LabelStyle) {
+pub(crate) fn label(ctx: &mut ChartCanvas, rctx: &Ctx, m: Affine, text: &str, r: Rect, style: LabelStyle) {
     let LabelStyle { size, align, anchor, col, bold } = style;
     let mut body = TextBody::from_text(text);
     body.body.inset_l = Some(0.0);
@@ -178,14 +223,15 @@ pub(crate) fn label(ctx: &mut RenderContext, rctx: &Ctx, m: Affine, text: &str, 
         }
     }
     let tmp = Shape { text: Some(body.clone()), ..Default::default() };
-    crate::draw_text(
-        ctx,
-        rctx,
-        &tmp,
-        &body,
-        m,
-        &deckcraft_text::Opts { rect: r, fields: &deckcraft_text::NoFields, prompt_color: None, no_shrink: false },
-    );
+    let opts = deckcraft_text::Opts { rect: r, fields: &deckcraft_text::NoFields, prompt_color: None, no_shrink: false };
+    let layout = deckcraft_text::layout(rctx, &tmp, &body, &opts);
+    crate::draw_layout(ctx, &layout, r, m);
+    if col.a != 0 && !text.trim().is_empty()
+        && let Some((labels, to_slide)) = &mut ctx.labels
+    {
+        let transform = *to_slide * crate::text_transform(m, r, layout.rotation);
+        labels.push(crate::PlacedText { layout, transform, body });
+    }
 }
 
 fn fmt_num(v: f64) -> String {
@@ -250,7 +296,7 @@ fn axis_ticks((lo, hi, st): (f64, f64, f64)) -> impl Iterator<Item = f64> {
     (0..=n).map(move |k| lo + k as f64 * st)
 }
 
-pub fn draw(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, w: f64, h: f64) {
+pub fn draw(ctx: &mut ChartCanvas, rctx: &Ctx, c: &Chart, m: Affine, w: f64, h: f64) {
     match c.kind {
         // Histograms and Pareto charts are drawn as the column (and line) chart of their bins.
         ChartType::Histogram | ChartType::Pareto => {
@@ -278,7 +324,7 @@ pub fn default_text_color() -> ColorRef {
     ColorRef::scheme(SchemeSlot::Tx1).with(ColorTransform::LumMod(65000)).with(ColorTransform::LumOff(35000))
 }
 
-fn draw_inner(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, frame: ChartFrame<'_>) {
+fn draw_inner(ctx: &mut ChartCanvas, rctx: &Ctx, c: &Chart, frame: ChartFrame<'_>) {
     let ChartFrame { transform: m, width: w, height: h, boxes } = frame;
     // Text without a colour of its own takes PowerPoint's default, the theme's text colour at
     // lumMod 65 % / lumOff 35 % (595959 on a light theme, light grey on a dark one), so a chart
@@ -527,7 +573,7 @@ struct LegendDraw<'a, 'ctx> {
     width: f64,
 }
 
-fn draw_legend(ctx: &mut RenderContext, draw: &LegendDraw<'_, '_>, mut area: Rect) -> Rect {
+fn draw_legend(ctx: &mut ChartCanvas, draw: &LegendDraw<'_, '_>, mut area: Rect) -> Rect {
     let rctx = draw.rctx;
     let c = draw.chart;
     let m = draw.transform;
@@ -583,7 +629,7 @@ fn build_legend_items(rctx: &Ctx, c: &Chart, pie: bool, waterfall: bool) -> Vec<
         // A map draws its own colour scale.
         vec![]
     } else if pie {
-        c.categories.iter().enumerate().map(|(i, n)| (n.clone(), Paint::Color(series_color(rctx, c, i)), None)).collect()
+        c.categories.iter().enumerate().map(|(i, n)| (n.clone(), Paint::Color(pie_slice_color(rctx, c, c.series.first(), i)), None)).collect()
     } else {
         c.series
             .iter()
@@ -591,7 +637,10 @@ fn build_legend_items(rctx: &Ctx, c: &Chart, pie: bool, waterfall: bool) -> Vec<
             .map(|(i, s)| {
                 let k = c.series_kind(s);
                 let line = !k.is_bar_like() && !matches!(k, ChartType::Area | ChartType::StackedArea | ChartType::FilledRadar);
-                if line {
+                if matches!(k, ChartType::Line | ChartType::LineMarkers | ChartType::StackedLine) {
+                    let lw = s.line.as_ref().and_then(|l| l.width).filter(|w| w.is_finite() && *w > 0.0).unwrap_or(2.25).clamp(0.25, 20.0);
+                    (s.name.clone(), Paint::Line(series_line(rctx, c, i, s), lw, k == ChartType::LineMarkers), None)
+                } else if line {
                     (s.name.clone(), Paint::Color(series_line(rctx, c, i, s)), None)
                 } else if k.is_bar_like() {
                     let paint = if c.vary_colors && c.series.len() == 1 && s.fill.is_none() {
@@ -628,7 +677,7 @@ struct GridlineDrawing<'a, 'ctx> {
     to_axis: &'a dyn Fn(bool, f64) -> f64,
 }
 
-fn draw_gridlines(ctx: &mut RenderContext, draw: &GridlineDrawing<'_, '_>) {
+fn draw_gridlines(ctx: &mut ChartCanvas, draw: &GridlineDrawing<'_, '_>) {
     let rctx = draw.rctx;
     let c = draw.chart;
     let m = draw.transform;
@@ -734,7 +783,7 @@ struct CategoryLabelDrawing<'a, 'ctx> {
     text_color: Rgba,
 }
 
-fn draw_category_labels(ctx: &mut RenderContext, draw: &CategoryLabelDrawing<'_, '_>) {
+fn draw_category_labels(ctx: &mut ChartCanvas, draw: &CategoryLabelDrawing<'_, '_>) {
     let rctx = draw.rctx;
     let c = draw.chart;
     let m = draw.transform;
@@ -795,7 +844,7 @@ struct AxisTitleDrawing<'a> {
     horiz: bool,
 }
 
-fn draw_axis_titles(ctx: &mut RenderContext, rctx: &Ctx, draw: &AxisTitleDrawing<'_>, mut area: Rect) -> Rect {
+fn draw_axis_titles(ctx: &mut ChartCanvas, rctx: &Ctx, draw: &AxisTitleDrawing<'_>, mut area: Rect) -> Rect {
     let c = draw.chart;
     let m = draw.transform;
     let base = draw.base;
@@ -873,6 +922,12 @@ fn draw_lines(ctx: &mut RenderContext, draw: &mut LineDrawing<'_, '_>) {
     let zero = draw.zero;
     let base = draw.base;
     let err_marks = &mut draw.error_marks;
+    // Scale by area across series, so the same size represents the same quantity everywhere.
+    let largest_bubble = c.series.iter().filter(|s| c.series_kind(s) == ChartType::Bubble)
+        .map(|s| if s.sizes.is_empty() { 1.0 } else {
+            s.sizes.iter().flatten().copied().filter(|v| v.is_finite()).fold(0.0, f64::max)
+        }).fold(0.0, f64::max);
+    let max_radius = (plot.width().min(plot.height()) * 0.06).clamp(3.5, 28.0);
     let mut acc = vec![0.0; ncat];
     for (si, s) in c.series.iter().enumerate() {
         let kind = c.series_kind(s);
@@ -887,6 +942,10 @@ fn draw_lines(ctx: &mut RenderContext, draw: &mut LineDrawing<'_, '_>) {
         let mut pts = vec![];
         // Whether the series has any x value, found once rather than per point.
         let any_x = s.x_values.iter().flatten().next().is_some();
+        if kind == ChartType::Bubble {
+            ctx.set_transform(m);
+            ctx.set_paint(color(series_fill(rctx,c,si,Some(s)),0.78));
+        }
         for i in 0..ncat {
             let Some(v) = s.values.get(i).copied().flatten() else { continue };
             let v = if stacked {
@@ -912,7 +971,16 @@ fn draw_lines(ctx: &mut RenderContext, draw: &mut LineDrawing<'_, '_>) {
             if let Some((lo, hi)) = s.error_bars.as_ref().and_then(|e| series_stats.as_ref().and_then(|st| e.range_in(st, i, v))) {
                 err_marks.push((x, to_axis(sec, lo), to_axis(sec, hi), base * 0.4, s.error_bars.as_ref().is_some_and(|e| e.end_cap)));
             }
-            pts.push(Point::new(x, to_axis(sec, v)));
+            let point = Point::new(x, to_axis(sec, v));
+            if kind == ChartType::Bubble {
+                let size = if s.sizes.is_empty() { Some(1.0) } else { s.sizes.get(i).copied().flatten() };
+                if let Some(size) = size.filter(|v| v.is_finite() && *v > 0.0) {
+                    let radius = (size / largest_bubble).sqrt() * max_radius;
+                    ctx.fill_path(&kurbo::Circle::new(point, radius).to_path(0.1));
+                }
+            } else {
+                pts.push(point);
+            }
         }
         if pts.is_empty() {
             continue;
@@ -934,7 +1002,7 @@ fn draw_lines(ctx: &mut RenderContext, draw: &mut LineDrawing<'_, '_>) {
             ctx.set_stroke(kurbo::Stroke::new(lw).with_join(kurbo::Join::Round).with_caps(kurbo::Cap::Round));
             ctx.stroke_path(&p);
         }
-        if matches!(kind, ChartType::LineMarkers | ChartType::Scatter | ChartType::Bubble) {
+        if matches!(kind, ChartType::LineMarkers | ChartType::Scatter) {
             ctx.set_paint(color(col, 1.0));
             for q in &pts {
                 ctx.fill_path(&kurbo::Circle::new(*q, 3.5).to_path(0.1));
@@ -943,7 +1011,7 @@ fn draw_lines(ctx: &mut RenderContext, draw: &mut LineDrawing<'_, '_>) {
     }
 }
 
-fn draw_bars(ctx: &mut RenderContext, draw: &BarDrawing<'_, '_>) -> Vec<(f64, f64, f64, f64, bool)> {
+fn draw_bars(ctx: &mut ChartCanvas, draw: &BarDrawing<'_, '_>) -> Vec<(f64, f64, f64, f64, bool)> {
     let c = draw.chart;
     let rctx = draw.rctx;
     let m = draw.transform;
@@ -1109,7 +1177,7 @@ mod bar_label_tests {
     }
 }
 
-fn draw_pie(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, text_col: Rgba) {
+fn draw_pie(ctx: &mut ChartCanvas, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, text_col: Rgba) {
     let Some(s) = c.series.first() else { return };
     let vals: Vec<f64> = s.values.iter().map(|v| v.unwrap_or(0.0).max(0.0)).collect();
     let total: f64 = vals.iter().sum();
@@ -1128,12 +1196,7 @@ fn draw_pie(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, area: Rec
         p.extend(arc.append_iter(0.1));
         p.close_path();
         ctx.set_transform(m);
-        let col = s
-            .point_fills
-            .iter()
-            .find(|(k, _)| *k == i)
-            .and_then(|(_, f)| if let Fill::Solid { color: cc } = f { Some(rctx.color(cc, None)) } else { None })
-            .unwrap_or_else(|| series_color(rctx, c, i));
+        let col = pie_slice_color(rctx, c, Some(s), i);
         ctx.set_paint(color(col, 1.0));
         ctx.fill_path(&p);
         ctx.set_paint(color(Rgba::WHITE, 1.0));
@@ -1316,7 +1379,7 @@ struct TrendlineLayout<'a> {
     to_axis: &'a dyn Fn(bool, f64) -> f64,
 }
 
-fn draw_trendlines(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, layout: TrendlineLayout<'_>) {
+fn draw_trendlines(ctx: &mut ChartCanvas, rctx: &Ctx, c: &Chart, m: Affine, layout: TrendlineLayout<'_>) {
     let TrendlineLayout { plot, band, slot, xscale, ncat, horiz, base, text_col, to_axis } = layout;
     let mut label_n = 0usize;
     for s in &c.series {

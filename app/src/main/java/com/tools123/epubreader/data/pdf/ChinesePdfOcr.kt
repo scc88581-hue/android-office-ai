@@ -101,11 +101,14 @@ internal object ChinesePdfOcr {
     private fun writeLines(doc: PDDocument, page: PDPage, fonts: PdfOcrFonts, lines: List<DocumentOcr.PdfLine>,
                            bitmap: Bitmap, mixed: Boolean): Boolean {
         val planned = lines.mapNotNull { (bounds, text) ->
-            if (text.isBlank() || bounds.isEmpty || !bounds.width().isFinite() || !bounds.height().isFinite()) return@mapNotNull null
+            if (text.isBlank() || !bounds.left.isFinite() || !bounds.top.isFinite() ||
+                !bounds.right.isFinite() || !bounds.bottom.isFinite()) return@mapNotNull null
+            val rect = RectF(bounds)
+            if (!rect.intersect(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())) return@mapNotNull null
             val runs = if (mixed) null else fonts.visibleRuns(text)
             val width = runs?.sumOf { (font, part) -> font.getStringWidth(part).toDouble() / 1000 }?.toFloat()
-            if (runs != null && width != null && width > 0f && width.isFinite()) Line(bounds, text, runs, width)
-            else Line(bounds, text, null, text.codePointCount(0, text.length).toFloat())
+            if (runs != null && width != null && width > 0f && width.isFinite()) Line(rect, text, runs, width)
+            else Line(rect, text, null, text.codePointCount(0, text.length).toFloat())
         }
         if (planned.isEmpty()) return false
         val box = page.cropBox
@@ -126,8 +129,9 @@ internal object ChinesePdfOcr {
         if (!keepOriginal) {
             val canvas = Canvas(bitmap)
             val paint = Paint()
-            fun expanded(rect: RectF) = RectF(rect).apply { inset(-height() * .55f, -height() * .55f) }
-            val erase = planned.map { expanded(it.box) }
+            // Detection bounds are already in rendered pixels. Expanding by half a line
+            // can erase a table rule or an illustration outside the recognised line.
+            val erase = planned.map { it.box }
             planned.indices.filter { planned[it].runs != null }.forEach { colors[it] = lineBackground(bitmap, erase[it]) }
             canvas.save()
             planned.indices.filter { planned[it].runs == null }.forEach { canvas.clipOutRect(erase[it]) }

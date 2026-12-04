@@ -173,7 +173,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
     let last: Option<(Rect, f32)> = ui.data_mut(|d| d.get_temp(last_id));
     let resp = ui.allocate_rect(avail, Sense::click_and_drag());
     let (wheel, zoom_delta, hover) = ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta(), i.pointer.hover_pos()));
-    let zooming = resp.hovered() && (zoom_delta - 1.0).abs() > 1e-3;
+    let zooming = ui.is_enabled() && resp.hovered() && (zoom_delta - 1.0).abs() > 1e-3;
     if zooming {
         let cur = app.ui.zoom.unwrap_or_else(|| layout(app, avail).1);
         app.ui.zoom = Some((cur * zoom_delta).clamp(0.1, 4.0));
@@ -230,7 +230,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
             }
         }
     }
-    if (resp.hovered() || on_bar) && !zooming {
+    if ui.is_enabled() && (resp.hovered() || on_bar) && !zooming {
         if overflow != egui::Vec2::ZERO {
             offset -= wheel;
         } else {
@@ -374,9 +374,12 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         ruler(&painter, avail, slide_rect, scale, app.session.prefs.units, &t);
         ruler_markers(app, ui, &painter, avail, xf, &t);
     }
-    let (margin_touch, turn) = if (app.services.host_save.is_some() || crate::mobile::narrow(ui.ctx())) && app.ui.zoom.is_none() && matches!(app.session.tool.kind, ToolKind::Select) && app.eyedropper.is_none() {
-        crate::mobile::swipe(ui.ctx(), scroll_id.with(("swipe", doc_uid)), avail, slide_rect)
+    let swipe_key = scroll_id.with(("swipe", doc_uid));
+    let (margin_touch, turn) = if ui.is_enabled() && (app.services.host_save.is_some() || crate::mobile::narrow(ui.ctx())) && app.ui.zoom.is_none() && matches!(app.session.tool.kind, ToolKind::Select) && app.eyedropper.is_none() {
+        crate::mobile::swipe(ui.ctx(), swipe_key, avail, slide_rect)
     } else {
+        // A modal or tool change takes ownership of the entire gesture, including its release.
+        ui.data_mut(|data| data.remove::<(egui::TouchId, Pos2)>(swipe_key));
         (false, None)
     };
     if let Some(next) = turn {

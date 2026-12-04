@@ -13,6 +13,9 @@ use crate::{PdfCraftApp, widgets};
 pub struct ProtectDraft {
     /// `true`: password required for Viewing; `false`: for Editing.
     pub viewing: bool,
+    pub both: bool,
+    pub owner_password: String,
+    pub owner_confirm: String,
     pub password: String,
     pub confirm: String,
     pub advanced: bool,
@@ -21,7 +24,7 @@ pub struct ProtectDraft {
 
 impl Default for ProtectDraft {
     fn default() -> Self {
-        Self { viewing: true, password: String::new(), confirm: String::new(), advanced: false, protection: Protection::default() }
+        Self { viewing: true, both: false, owner_password: String::new(), owner_confirm: String::new(), password: String::new(), confirm: String::new(), advanced: false, protection: Protection::default() }
     }
 }
 
@@ -30,6 +33,8 @@ impl Drop for ProtectDraft {
         use zeroize::Zeroize as _;
         self.password.zeroize();
         self.confirm.zeroize();
+        self.owner_password.zeroize();
+        self.owner_confirm.zeroize();
         if let Some(pw) = &mut self.protection.open_password {
             pw.zeroize();
         }
@@ -42,11 +47,11 @@ impl Drop for ProtectDraft {
 impl ProtectDraft {
     /// Why Apply is disabled, if it is.
     pub fn problem(&self) -> Option<&'static str> {
-        if self.password.is_empty() {
+        if self.password.is_empty() || (self.both && self.owner_password.is_empty()) {
             Some("Type a password.")
-        } else if self.password != self.confirm {
+        } else if self.password != self.confirm || (self.both && self.owner_password != self.owner_confirm) {
             Some("The passwords don't match.")
-        } else if self.protection.algorithm != pdfcraft_engine::Algorithm::Aes256 && !self.password.chars().all(|c| (' '..='~').contains(&c)) {
+        } else if self.protection.algorithm != pdfcraft_engine::Algorithm::Aes256 && (!self.password.is_ascii() || !self.password.bytes().all(|b| (32..=126).contains(&b)) || (self.both && !self.owner_password.bytes().all(|b| (32..=126).contains(&b)))) {
             Some("This compatibility level supports only plain ASCII passwords.")
         } else {
             None
@@ -56,7 +61,10 @@ impl ProtectDraft {
     /// The edit Apply makes.
     pub fn edit(&self) -> Edit {
         let mut p = self.protection.clone();
-        if self.viewing {
+        if self.both {
+            p.open_password = Some(self.password.clone());
+            p.permissions_password = Some(self.owner_password.clone());
+        } else if self.viewing {
             p.open_password = Some(self.password.clone());
             p.permissions_password = None;
         } else {
@@ -114,10 +122,12 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut PdfCraftApp, t: &Tokens) -> (boo
     ui.add_space(6.0);
     ui.label(tl!("Requires user to enter a password for:"));
     ui.add_space(4.0);
-    if radio(ui, t, d.viewing, "Viewing").clicked() {
+    if radio(ui, t, d.viewing && !d.both, "Viewing").clicked() {
+        d.both = false;
         d.viewing = true;
     }
-    if radio(ui, t, !d.viewing, "Editing").clicked() {
+    if radio(ui, t, !d.viewing && !d.both, "Editing").clicked() {
+        d.both = false;
         d.viewing = false;
     }
     ui.add_space(10.0);
@@ -125,6 +135,9 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut PdfCraftApp, t: &Tokens) -> (boo
         let l = ui.label(tl!(label));
         ui.add(crate::widgets::line(text).password(true).desired_width(290.0).id_salt(id)).labelled_by(l.id)
     };
+    let both_label = format!("{} + {}", tl!("Viewing"), tl!("Editing"));
+    if ui.radio(d.both, both_label).clicked() { d.both = true; }
+    if d.both { ui.strong(tl!("Viewing")); }
     let r = field(ui, "Type Password", &mut d.password, "protect-pw");
     if r.changed() || !d.password.is_empty() {
         let (s, c) = strength(&d.password);
@@ -135,6 +148,11 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut PdfCraftApp, t: &Tokens) -> (boo
     ui.add_space(6.0);
     field(ui, "Re-type Password", &mut d.confirm, "protect-pw2");
     ui.add_space(6.0);
+    if d.both {
+        ui.strong(tl!("Editing"));
+        field(ui, "Type Password", &mut d.owner_password, "protect-owner");
+        field(ui, "Re-type Password", &mut d.owner_confirm, "protect-owner-confirm");
+    }
     let chevron = if d.advanced { "⌃" } else { "⌄" };
     if ui
         .add(
@@ -173,7 +191,7 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut PdfCraftApp, t: &Tokens) -> (boo
                 });
             });
             ui.end_row();
-            if !d.viewing {
+            if !d.viewing || d.both {
                 ui.label(tl!("Printing allowed"));
                 let opts =
                     [(Printing::None, tl!("None")), (Printing::Low, tl!("Low Resolution (150 dpi)")), (Printing::High, tl!("High Resolution"))];

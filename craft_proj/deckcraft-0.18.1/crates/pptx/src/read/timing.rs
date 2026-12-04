@@ -218,6 +218,10 @@ pub fn media_settings(timing: &El, ctx: &IdCtx, shapes: &mut [Shape]) {
         if let Some(v) = cm.attr("vol").and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite()) {
             clip.volume = (v / 100_000.0).clamp(0.0, 1.0);
         }
+        if let Some(count) = cm.u32("numSld") {
+            clip.play_across_slides = count > 1;
+            clip.playback_slide_count = Some(count);
+        }
         if cm.bool("mute") == Some(true) {
             clip.volume = 0.0;
         }
@@ -226,6 +230,12 @@ pub fn media_settings(timing: &El, ctx: &IdCtx, shapes: &mut [Shape]) {
         }
         if cm.child("cTn").and_then(|c| c.attr("repeatCount")) == Some("indefinite") {
             clip.loop_play = true;
+        }
+        if let Some(tn) = cm.child("cTn") {
+            if let Some(cond) = tn.path(&["stCondLst", "cond"]) {
+                clip.autoplay = cond.attr("evt").is_none() && cond.attr("delay") == Some("0");
+            }
+            if let Some(fill) = tn.attr("fill") { clip.rewind = fill == "remove"; }
         }
         if node.bool("fullScrn") == Some(true) {
             clip.full_screen = true;

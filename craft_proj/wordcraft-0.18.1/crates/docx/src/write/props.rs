@@ -384,7 +384,7 @@ fn write_text_flow(w: &mut W, p: &ParaProps) {
 }
 
 fn write_spacing(w: &mut W, p: &ParaProps) {
-    if p.space_before.is_some()
+    if p.space_before_lines.is_some() || p.space_after_lines.is_some() || p.space_before.is_some()
         || p.space_after.is_some()
         || p.line_spacing.is_some()
         || p.space_before_auto.is_some()
@@ -398,6 +398,10 @@ fn write_spacing(w: &mut W, p: &ParaProps) {
             LineSpacing::Exactly(v) => (twips(v.abs()), "exact"),
         });
         let mut a: Vec<(&str, &str)> = Vec::new();
+        let before_lines = p.space_before_lines.map(|v| v.to_string());
+        let after_lines = p.space_after_lines.map(|v| v.to_string());
+        if let Some(v) = &before_lines { a.push(("w:beforeLines", v)); }
+        if let Some(v) = &after_lines { a.push(("w:afterLines", v)); }
         if let Some(b) = &before {
             a.push(("w:before", b));
         }

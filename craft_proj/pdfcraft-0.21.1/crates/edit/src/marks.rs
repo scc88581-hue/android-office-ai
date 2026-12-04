@@ -147,6 +147,8 @@ pub struct HeaderFooter {
     /// `<<d.m.yyyy>>`, `<<dd.mm.yy>>`, `<<d.m.yy>>`, and Bates numbers `<<Bates Number#6#1#PRE#SUF>>`
     /// (digits, start, prefix, suffix).
     pub text: [String; 6],
+    /// Explicit tool group; legacy API callers infer it from the template.
+    pub bates_group: Option<bool>,
     /// The standard face the text is drawn in (#3754): Helvetica (the default), Times or Courier.
     pub font: added::Family,
     pub font_size: f64,
@@ -167,6 +169,7 @@ impl Default for HeaderFooter {
     fn default() -> Self {
         Self {
             text: Default::default(),
+            bates_group: None,
             font: added::Family::Helvetica,
             font_size: 8.0,
             color: [0.0; 3],
@@ -258,9 +261,20 @@ pub struct Watermark {
     pub behind: bool,
     /// Offset of the centre from the page centre, in points (right, up).
     pub offset: [f64; 2],
+    /// Picture anchor, -1/0/1 for left/centre/right and bottom/centre/top.
+    pub picture_anchor: [i8; 2],
 }
 
 impl Watermark {
+    pub fn picture_offset(&self, page: (f64, f64), image: (f64, f64)) -> [f64; 2] {
+        let k = (page.0 / image.0.max(0.01)).min(page.1 / image.1.max(0.01)) * self.scale;
+        let (sin, cos) = self.rotation.to_radians().sin_cos();
+        let width = k * (cos.abs() * image.0 + sin.abs() * image.1);
+        let height = k * (sin.abs() * image.0 + cos.abs() * image.1);
+        [self.offset[0] + f64::from(self.picture_anchor[0]) * (page.0 - width) / 2.0,
+         self.offset[1] + f64::from(self.picture_anchor[1]) * (page.1 - height) / 2.0]
+    }
+
     /// The first character of a text watermark [`add_watermark`] would refuse, because neither
     /// the standard fonts nor (for Thai) the Thai face can draw it (#125). A picture watermark
     /// draws no text.
@@ -284,6 +298,7 @@ impl Default for Watermark {
             rotation: 45.0,
             behind: false,
             offset: [0.0; 2],
+            picture_anchor: [0; 2],
         }
     }
 }

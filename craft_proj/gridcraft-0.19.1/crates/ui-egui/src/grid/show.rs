@@ -100,7 +100,7 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
     } else {
         Rect::from_min_max(available.min, pos2(available.right() - bar, available.bottom()))
     };
-    let resp = ui.allocate_rect(rect, Sense::click_and_drag());
+    let mut resp = ui.allocate_rect(rect, Sense::click_and_drag());
     app.grid.rect = Some(rect);
     let Some(d) = app.session.active() else { return };
     let wb: Arc<Workbook> = d.wb.clone();
@@ -309,7 +309,7 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
     if app.session.reader_mode {
         super::reader_selection::interact(app, ui, &geo, sh, place, &t);
         if !resp.dragged() { app.grid.touch_pan = false; }
-    } else if !super::reader_selection::edit_handles(app, ui, &geo, sh, sel.current(), &t) {
+    } else if !super::reader_selection::edit_handles(app, ui, &geo, sh, sel.current(), &t, &mut resp) {
         show_grid_interactions(app, ui, &resp, &geo, sh, &wb);
     }
     let track_x = vertical_scroll_track(available, rect, rtl);

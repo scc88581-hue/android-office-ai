@@ -228,7 +228,7 @@ pub(super) fn write_comment_ids(
     push_part(entries, overrides, "word/commentsExtensible.xml", w.into_bytes(), &format!("{CT_WML}commentsExtensible+xml"), PartRels::default());
 }
 
-pub(super) fn theme_xml(doc: &Document) -> Vec<u8> {
+pub(crate) fn theme_xml(doc: &Document) -> Vec<u8> {
     let s = &doc.settings;
     let names = ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"];
     let mut w = W::new();

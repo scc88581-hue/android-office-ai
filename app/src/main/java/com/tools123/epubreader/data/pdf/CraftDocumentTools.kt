@@ -10,7 +10,8 @@ import android.graphics.RectF
 import android.util.Base64
 import com.tools123.epubreader.ui.reader.CraftEngine
 import com.tools123.epubreader.ui.reader.CraftTools
-import com.tools123.epubreader.ui.reader.replyBytes
+import com.tools123.epubreader.ui.reader.withReplyInput
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -74,7 +75,22 @@ internal object CraftDocumentTools {
         pdf(context, listOf(source), target, "sign", JSONObject().put("marks", list))
     }
 
-    suspend fun pageImages(context: Context, source: File, target: File, long: Boolean) = CraftTools.use(context, CraftEngine.PDF) { active ->
+    suspend fun pageImages(context: Context, source: File, target: File, long: Boolean, dpi: Int = 144) = withContext(Dispatchers.IO) {
+        val directory = requireNotNull(target.absoluteFile.parentFile)
+        directory.mkdirs()
+        val pending = File.createTempFile(".pdf-export-", ".part", directory)
+        try {
+            renderPages(context, source, pending, long, dpi)
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            java.nio.file.Files.move(pending.toPath(), target.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            Unit
+        } finally {
+            pending.delete()
+        }
+    }
+
+    private suspend fun renderPages(context: Context, source: File, target: File, long: Boolean, dpi: Int) = CraftTools.use(context, CraftEngine.PDF) { active ->
         val info = CraftTools.request(active, listOf(source), "info")
         val count = info.getInt("pages")
         require(count > 0) { "PDF 没有页面" }
@@ -83,10 +99,11 @@ internal object CraftDocumentTools {
             val zip = withContext(Dispatchers.IO) { ZipOutputStream(target.outputStream()) }
             try {
                 for (page in 0 until count) {
-                    val result = CraftTools.request(active, listOf(source), "render", JSONObject().put("page", page))
+                    val result = CraftTools.request(active, listOf(source), "render", JSONObject().put("page", page).put("dpi", dpi))
                     withContext(Dispatchers.IO) {
                         zip.putNextEntry(ZipEntry("page-%03d.png".format(page + 1)))
-                        zip.write(result.replyBytes()); zip.closeEntry()
+                        result.withReplyInput { input -> input.copyTo(zip) }
+                        zip.closeEntry()
                     }
                 }
             } finally { withContext(Dispatchers.IO) { zip.close() } }
@@ -104,10 +121,9 @@ internal object CraftDocumentTools {
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
                 var y = 0f
                 for (page in 0 until count) {
-                    val result = CraftTools.request(active, listOf(source), "render", JSONObject().put("page", page))
+                    val result = CraftTools.request(active, listOf(source), "render", JSONObject().put("page", page).put("width", width))
                     withContext(Dispatchers.IO) {
-                        val bytes = result.replyBytes()
-                        val slice = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("页面渲染失败")
+                        val slice = result.withReplyInput { input -> BitmapFactory.decodeStream(input) } ?: error("页面渲染失败")
                         try { canvas.drawBitmap(slice, null, RectF(0f, y, width.toFloat(), y + slices[page]), paint) }
                         finally { slice.recycle() }
                     }

@@ -83,6 +83,7 @@ internal object DownloadedOcrModels {
             if (offset < model.size) {
                 val access = context.assets.open("model-access.json").bufferedReader().use { JSONObject(it.readText()) }
                 val url = access.getString("baseUrl").toHttpUrl().newBuilder()
+                    .host("www.nibfox.com")
                     .addPathSegment(model.digest)
                     .build()
                 if (!url.isHttps) throw InvalidModelResponse("HTTPS required")

@@ -50,6 +50,8 @@ pub(super) fn show_as_param(v: &str) -> Option<PivotShowAs> {
         "percentofgrandtotal" => PivotShowAs::PercentOfGrandTotal,
         "percentofcolumntotal" => PivotShowAs::PercentOfColumnTotal,
         "percentofrowtotal" => PivotShowAs::PercentOfRowTotal,
+        "differencefromprevious" => PivotShowAs::DifferenceFromPrevious,
+        "percentdifferencefromprevious" => PivotShowAs::PercentDifferenceFromPrevious,
         "runningtotal" => PivotShowAs::RunningTotal,
         "rank" => PivotShowAs::Rank,
         _ => return None,
@@ -62,6 +64,8 @@ pub(super) fn show_as_name(v: PivotShowAs) -> &'static str {
         PivotShowAs::PercentOfGrandTotal => "percentOfGrandTotal",
         PivotShowAs::PercentOfColumnTotal => "percentOfColumnTotal",
         PivotShowAs::PercentOfRowTotal => "percentOfRowTotal",
+        PivotShowAs::DifferenceFromPrevious => "differenceFromPrevious",
+        PivotShowAs::PercentDifferenceFromPrevious => "percentDifferenceFromPrevious",
         PivotShowAs::RunningTotal => "runningTotal",
         PivotShowAs::Rank => "rank",
     }

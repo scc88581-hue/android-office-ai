@@ -226,6 +226,9 @@ pub struct ResolvedPara {
     /// point values; see [`ResolvedPara::set_char_unit`].
     #[serde(default)]
     pub indent_chars: [f32; 3],
+    /// Before/after paragraph spacing in hundredths of a rendered line.
+    #[serde(default)]
+    pub spacing_lines: [Option<u32>; 2],
 }
 
 const MAX_INDENT: f32 = 1584.0; // 22"
@@ -308,6 +311,7 @@ impl ResolvedPara {
             auto_space_de: p.auto_space_de.unwrap_or(true),
             auto_space_dn: p.auto_space_dn.unwrap_or(true),
             snap_to_grid: p.snap_to_grid.unwrap_or(true),
+            spacing_lines: [p.space_before_lines, p.space_after_lines],
             indent_chars: [p.indent_left_chars, p.indent_right_chars, p.indent_first_chars]
                 .map(|c| c.filter(|c| c.is_finite()).unwrap_or(0.0).clamp(-MAX_CHARS, MAX_CHARS)),
         }

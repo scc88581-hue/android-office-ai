@@ -345,19 +345,6 @@
 .globe { width: 36px; padding: 0; border-color: transparent; }
 .globe[aria-busy="true"] { border-style: dashed; }
 
-.webAttachment { display: flex; align-items: center; gap: 8px; margin: 10px 12px 0; padding: 8px 12px;
-  background: var(--dsw-alias-bg-secondary); border-radius: 12px; }
-.webAttachment div { min-width: 0; flex: 1; }
-.webAttachment strong, .webAttachment small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.webAttachment small { color: var(--dsw-alias-label-secondary); }
-.webAttachment button { background: transparent; color: inherit; border: 0; font-size: 20px; padding: 6px; }
-
-.browserNotice { max-height: calc(100dvh - 32px); }
-.noticeBody { min-height: 0; overflow-y: auto; }
-.noticeBody p { margin: 0; }
-.noticeBody p + p { margin-top: 12px; }
-.noticeBody strong { display: block; color: var(--dsw-alias-label-primary); }
-
 .attachmentMenu {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:10px 0 2px}
 .attachmentMenu button {display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; min-height:72px; border:0; border-radius:14px; background:var(--dsw-alias-bg-secondary); color:var(--dsw-alias-label-primary); font:inherit; font-size:13px; cursor:pointer}
 .attachmentMenu button:active {background:var(--dsw-alias-button-ghost-active-fill)}

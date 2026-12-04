@@ -2,7 +2,6 @@ import { DOCUMENT_ACCEPT } from '../../services/attachments.js'
 import { useTranslate } from '../../i18n/index.js'
 import { useState } from 'react'
 import { setDraftText } from '../../services/chat/drafts.js'
-import { useReader } from '../../services/reader.js'
 import styles from './Welcome.module.css'
 
 function attach(images: boolean) {
@@ -10,12 +9,6 @@ function attach(images: boolean) {
   if (input) {input.dataset.editImage = String(images); input.removeAttribute('capture'); input.accept = images ? 'image/*' : DOCUMENT_ACCEPT; input.click()}
 }
 const suggestions = {
-  "Web": [
-    "webExample1",
-    "webExample2",
-    "webExample3",
-    "webExample4"
-  ],
   "guideExplore": [
     "exampleExplore1",
     "exampleExplore2",
@@ -102,15 +95,10 @@ export function Guides() {
     { icon: 'M13 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7 M3.5 17l5.5-5 3.5 3 2.5-2 4.5 4 M18 2l1.1 3L22 6l-2.9 1.1L18 10l-1.1-2.9L14 6l2.9-1z', title: t('guideImage'), detail: t('guideImageDetail'), run: () => attach(true) },
   ]
   const pool = suggestions[category].map(key => t(key))
-  function chooseSuggestion(text: string) {
-    setDraftText(null, text)
-    if (category === 'Web') window.dispatchEvent(new Event('reader-request-browser'))
-    else useReader.setState({ browserOn: false })
-  }
   return <section className={styles.guides}>
     <div className={styles.cards}>
       {cards.map(({ icon, title, detail, run }) => (
-        <button key={title} onClick={() => { useReader.setState({ browserOn: false }); run() }}>
+        <button key={title} onClick={run}>
           <strong className={styles.cardHeading}>
             <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
@@ -122,8 +110,8 @@ export function Guides() {
         </button>
       ))}
     </div>
-    <div className={styles.guideTitle}>{t('guideSuggestions')}{category !== 'Web' && <button onClick={()=>setOffset((offset+4)%pool.length)}>{t('guideRefresh')}</button>}</div>
-    <div className={styles.categories}>{(Object.keys(suggestions) as Category[]).filter(c => c !== 'Web').map(c=><button key={c} aria-pressed={c===category} onClick={()=>{setCategory(c);setOffset(0)}}>{t(c)}</button>)}</div>
-    {Array.from({length:4},(_,i)=>{const q=pool[(i+offset)%pool.length];return <button key={q} className={styles.suggestion} onClick={()=>chooseSuggestion(q)}>{q}<span>›</span></button>})}
+    <div className={styles.guideTitle}>{t('guideSuggestions')}<button onClick={()=>setOffset((offset+4)%pool.length)}>{t('guideRefresh')}</button></div>
+    <div className={styles.categories}>{(Object.keys(suggestions) as Category[]).map(c=><button key={c} aria-pressed={c===category} onClick={()=>{setCategory(c);setOffset(0)}}>{t(c)}</button>)}</div>
+    {Array.from({length:4},(_,i)=>{const q=pool[(i+offset)%pool.length];return <button key={q} className={styles.suggestion} onClick={()=>setDraftText(null, q)}>{q}<span>›</span></button>})}
   </section>
 }

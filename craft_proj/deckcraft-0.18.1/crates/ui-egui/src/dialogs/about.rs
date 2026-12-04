@@ -74,6 +74,7 @@ pub fn paint_logo(p: &egui::Painter, r: Rect) {
 
 #[cfg(test)]
 mod about_credits_tests {
+    use crate::locale::tr;
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
 

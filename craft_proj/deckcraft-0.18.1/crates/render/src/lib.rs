@@ -79,7 +79,7 @@ use renderer::RENDERER;
 pub use renderer::Renderer;
 pub use slide::{
     SlidePart, needs_filters, panics_caught, render_blend, render_layout, render_shape, render_shapes, render_slide, render_slide_drawn,
-    render_slide_part,
+    render_slide_part, render_slide_part_with_chart_labels,
 };
 pub(crate) use stroke::stroke;
 #[cfg(test)]

@@ -632,7 +632,7 @@
     <string name="format_zip">ZIP</string>
     <string name="trash_category_files">File</string>
     <string name="trash_category_translations">Terjemahan</string>
-    <string name="translation_cache_hint">Terjemahan situs web dan buku yang disimpan tetap tersedia untuk digunakan kembali dan tidak pernah kedaluwarsa secara otomatis. Hapus di sini saat Anda tidak lagi membutuhkannya.</string>
+    <string name="translation_cache_hint">Terjemahan tersimpan tetap ada hingga Anda menghapusnya. Anda dapat menghapus semua terjemahan dari satu sumber atau memilih entri tertentu.</string>
     <string name="translation_cache_count">%1$d entri · %2$s</string>
     <string name="translation_cache_clear_all">Hapus semua</string>
     <string name="translation_cache_clear_day">Hapus hari</string>
@@ -892,4 +892,5 @@
     <string name="pdf_ocr_empty_page">Tidak ada teks yang dikenali di halaman ini.</string>
     <string name="office_finish_input_before_tools">Selesaikan masukan atau tutup dialog untuk membuka alat.</string>
     <string name="edit_original_colors">Saat mengedit, warna asli dokumen ditampilkan agar hasil perubahan terlihat jelas.</string>
+    <string name="external_web_link_unavailable">Tidak ada aplikasi yang dapat membuka tautan ini.</string>
 </resources>

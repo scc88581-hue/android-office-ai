@@ -407,6 +407,8 @@ impl PropCtx {
                     p.tabs = Some(tabs);
                 }
                 "w:spacing" => {
+                    p.space_before_lines = k.attr("w:beforeLines").and_then(|v| v.parse().ok());
+                    p.space_after_lines = k.attr("w:afterLines").and_then(|v| v.parse().ok());
                     if let Some(v) = tw_u16(k, "w:before") {
                         p.space_before = Some(v.max(0.0));
                     }

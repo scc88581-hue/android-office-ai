@@ -313,6 +313,8 @@
     <string name="shelf_clear_category">%1$s · フィルタのクリア</string>
     <string name="shelf_no_recent_type">いいえ過去 24 時間以内に追加された %1$s ファイル</string>
     <string name="shelf_shortcut_count">ホーム ショートカット · %1$d/4</string>
+    <string name="shelf_open_store">Google Play で開く</string>
+    <string name="shelf_changelog">更新履歴</string>
     <string name="file_last_opened">最後に開いた %1$s</string>
     <string name="file_added_date">%1$s を追加しました</string>
     <string name="file_ai_actions">AI 概要 / アクション</string>
@@ -427,4 +429,8 @@
     <string name="ui_read_optimized">閲覧・画面幅に合わせる</string>
     <string name="faq_roadmap_title">開発ロードマップ</string>
     <string name="faq_roadmap_body">1. Android スマートフォン：WordCraft、GridCraft、DeckCraft のタッチ操作を改善し、文字の選択、セルの編集、スライド上のオブジェクトの移動をしやすくします。\n\n2. Android タブレット：大画面や横向き表示に合わせてツールバーと編集パネルを配置し、文書を広く表示できるようにします。\n\n3. 文書ツールと AI：編集や書式設定の機能を増やし、AI が支援できる文書作業の幅を広げます。\n\n4. 端末間の同期：別の端末でも同じ文書の閲覧や編集を再開できるようにします。</string>
+    <string name="ui_select_single">単一</string>
+    <string name="ui_select_multi">複数</string>
+    <string name="pdf_select_mode">選択</string>
+    <string name="pdf_multi_select_hint">複数選択：ドラッグで範囲を囲み、右のバーでスクロールします。</string>
 </resources>

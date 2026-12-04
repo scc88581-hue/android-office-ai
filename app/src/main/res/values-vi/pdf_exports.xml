@@ -18,10 +18,15 @@
     <string name="remote_pdf_save">Lưu PDF đã OCR</string>
     <string name="pdf_upload_confirming">Đang chờ máy chủ xác nhận</string>
     <string name="pdf_upload_timeout">Đã hết thời gian tải lên. Hãy thử lại để kiểm tra xem máy chủ đã nhận PDF chưa.</string>
-    <string name="pdf_comfort_reading">Đọc dễ hơn (EPUB)</string>
+    <string name="pdf_comfort_reading">Đọc PDF này dưới dạng EPUB</string>
     <string name="pdf_crop_width_locked">Đã cố định chiều rộng. Dùng hai ngón tay để điều chỉnh lại.</string>
     <string name="pdf_restore_width">Khôi phục chiều rộng trang</string>
     <string name="ocr_layout_hint">Phù hợp với văn bản in rõ bằng tiếng Trung và tiếng Anh, trình bày ngang một cột. Chữ dọc, chữ viết tay, bảng và nhiều cột có thể bị nhận sai chữ hoặc thứ tự đọc.</string>
     <string name="pdf_previous_export">Dùng bản xuất trước đây?</string>
     <string name="pdf_dark_scan">Tối + đảo màu bản quét</string>
+    <string name="craft_save_exit">Lưu và thoát</string>
+    <string name="craft_discard_exit">Thoát mà không lưu</string>
+    <string name="pdf_show_controls_hint">Chạm vào trang để hiện thanh công cụ</string>
+    <string name="craft_edit_beta">%1$s (thử nghiệm)</string>
+    <string name="pdf_restored_content_save_copy">Thao tác hoàn tác đã khôi phục nội dung bị che. Hãy lưu thành một bản sao riêng.</string>
 </resources>

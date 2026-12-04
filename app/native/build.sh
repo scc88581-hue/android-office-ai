@@ -12,9 +12,9 @@
 #   NDK=/path/to/android-ndk-r27c SRC=~/llm/llama.cpp bash app/native/build.sh
 set -euo pipefail
 
-NDK=${NDK:-${ANDROID_NDK_HOME:?Set NDK or ANDROID_NDK_HOME}}
-SRC=${SRC:?Set SRC to your llama.cpp checkout}
-REPO=${REPO:-$(cd "$(dirname "$0")/../.." && pwd)}
+NDK=${NDK:-/home/administrator/llm/android-ndk-r27c}
+SRC=${SRC:-/home/administrator/llm/llama.cpp}
+REPO=${REPO:-/mnt/e/project/epub_app}
 OUT=$REPO/app/src/main/jniLibs/arm64-v8a
 BUILD=$SRC/build-static
 

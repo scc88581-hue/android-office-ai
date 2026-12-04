@@ -1051,9 +1051,15 @@ fn new_style_dialog(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
 }
 
 fn modify_style_dialog(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
-    let Dialog::ModifyStyle { back, resume, id, name, font, size, bold, italic, color, before, after } = d else {
+    let Dialog::ModifyStyle { back, resume, id, name, font, size, bold, italic, color, before, after, updates } = d else {
         return false;
     };
+    let Some(style) = app.session.doc.styles.get(id) else { return true };
+    let paragraph = style.kind == wordcraft_doc::StyleKind::Paragraph;
+    let resolved = app.session.doc.styles.resolve_para(&wordcraft_doc::ParaProps { style: Some(id.clone()), ..Default::default() });
+    let resolved_font = app.session.doc.styles.resolve_char(paragraph.then_some(id.as_str()), &wordcraft_doc::CharProps {
+        style: (!paragraph).then(|| id.clone()), ..Default::default()
+    });
     crate::rtl::Table::new("ms").columns(2).show(ui, |t| {
         t.row(|r| {
             let name_label = r.cell(|ui| ui.label(tl!("Name:")));
@@ -1092,6 +1098,35 @@ fn modify_style_dialog(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
             });
         });
     });
+    ui.label(tl!("Asian text font:"));
+    let ea = updates["fontEa"].as_str().or(resolved_font.font_ea.as_deref()).unwrap_or(font.as_str());
+    if let Some(face) = crate::widgets::font_combo(ui, "ms_font_ea", ui.available_width().min(220.0), &app.previews.font_shown(ea),
+        &app.previews.families(), Some(&*app.previews.font_preview_fn())) {
+        if face == crate::widgets::ADD_FONT { let _ = app.run("font.add", json!({})); }
+        else { updates["fontEa"] = json!(app.previews.font_stored(&face)); }
+    }
+    if paragraph {
+        ui.label(tl!("Line spacing:"));
+        ui.horizontal_wrapped(|ui| {
+            let selected = updates["lineSpacing"]["value"].as_f64().or(match resolved.line_spacing {
+                wordcraft_doc::props::LineSpacing::Multiple(m) => Some(f64::from(m)), _ => None
+            });
+            for value in [1.0, 1.15, 1.5, 2.0] {
+                if ui.selectable_label(selected.is_some_and(|v| (v-value).abs() < 0.001), format!("{value}×")).clicked() {
+                    updates["lineSpacing"] = json!({"rule":"multiple","value":value});
+                }
+            }
+        });
+        ui.label(tl!("First line:"));
+        ui.horizontal_wrapped(|ui| {
+            let selected = updates["indentFirstChars"].as_f64().or_else(|| (resolved.indent_chars[2] != 0.0 || resolved.indent_first == 0.0).then_some(f64::from(resolved.indent_chars[2])));
+            for value in [0, 1, 2, 3] {
+                if ui.selectable_label(selected == Some(f64::from(value)), format!("{value} em")).clicked() {
+                    updates["indentFirstChars"] = json!(value);
+                }
+            }
+        });
+    }
     ui.horizontal(|ui| {
         ui.checkbox(bold, tl!("Bold"));
         ui.checkbox(italic, tl!("Italic"));
@@ -1102,7 +1137,13 @@ fn modify_style_dialog(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
         if let Some(c) = wordcraft_doc::Rgb::parse(color) {
             chr["color"] = json!({"Rgb": [c.0, c.1, c.2]});
         }
-        let _ = app.run("styles.modify", json!({"style": id, "name": name, "chr": chr, "para": {"spaceBefore": *before, "spaceAfter": *after}}));
+        if let Some(face) = updates.get("fontEa") { chr["fontEa"] = face.clone(); }
+        let mut para = json!({});
+        if *before != resolved.space_before { para["spaceBefore"] = json!(*before); para["spaceBeforeAuto"] = json!(false); }
+        if *after != resolved.space_after { para["spaceAfter"] = json!(*after); para["spaceAfterAuto"] = json!(false); }
+        if let Some(value) = updates.get("indentFirstChars") { para["indentFirstChars"] = value.clone(); para["indentFirst"] = json!(0.0); }
+        if let Some(spacing) = updates.get("lineSpacing") { para["lineSpacing"] = spacing.clone(); }
+        if app.run("styles.modify", json!({"style": id, "name": name, "chr": chr, "para": para})).is_err() { return false; }
     }
     if (ok || cancel) && *back {
         app.dialog = Some(Dialog::ManageStyles { alphabetical: false, selected: id.clone() });

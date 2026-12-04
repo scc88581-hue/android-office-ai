@@ -447,7 +447,6 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
 export const newChat = () => {
   if (!get().importingHistory) {
     localStorage.setItem('reader-return-session', '')
-    useReader.setState({ browserOn: false })
     set({ activeId: null })
     trimSessionCache()
   }
@@ -455,7 +454,6 @@ export const newChat = () => {
 
 export const selectSession = (id: string) => {
   if (!get().importingHistory && get().sessions.some((session) => session.id === id)) {
-    if (get().activeId !== id) useReader.setState({ browserOn: false })
     touchSession(id)
     set({ activeId: id })
     void ensureSessionLoaded(id)
@@ -596,7 +594,6 @@ export const sendMessage = (targetSessionId: string | null) => {
     id: createId(),
     role: 'user',
     content: text,
-    page: getDraft(targetSessionId).page,
     files: files.map(({ id, serverId, name, size, isImage, mimeType, editImage }) => ({
       editImage,
       id,
@@ -673,7 +670,6 @@ export const editMessage = (sessionId: string, messageId: string, content: strin
     role: 'user',
     content: text,
     files: previous.files,
-    page: previous.page,
     createdAt: Date.now(),
   }
   const reply = createReply()
@@ -1016,7 +1012,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         for (const message of [...prepared.history, prepared.question]) {
           if (message.role === 'user') for (const file of message.files) names.set(file.serverId ?? file.id, file.name)
         }
-        const events = nativeStream(sessionId, messages, attachments, controller.signal, prepared.question.content, prepared.question.page, names, text => {
+        const events = nativeStream(sessionId, messages, attachments, controller.signal, names, text => {
           reply = {...reply, documentStatus:text}
           updateReply(sessionId, reply)
         }, [...prepared.history, prepared.question])

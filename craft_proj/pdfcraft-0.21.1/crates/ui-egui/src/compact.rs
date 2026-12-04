@@ -185,6 +185,10 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                 let actions = crate::icons::button(ui, "ellipsis", 44., false, tl!("Page options"));
                 egui::Popup::menu(&actions).show(|ui| {
                     ui.spacing_mut().interact_size.y = 44.;
+                    if ui.add_enabled(app.session.get(id).is_some_and(|d| d.allows_copying()), egui::Button::new(tl!("Export selected pages"))).clicked() {
+                        app.views[i].pending_action = Some(crate::canvas::ViewAction::ExportSelectedPages);
+                        ui.close();
+                    }
                     for (label, degrees) in [("Rotate Counterclockwise",-90),("Rotate Clockwise",90)] {
                         if ui.add_enabled(editable, egui::Button::new(tl!(label))).clicked() {
                             app.apply_edit(pdfcraft_engine::Edit::RotatePages { pages: targets.clone(), degrees }); ui.close();
@@ -313,8 +317,18 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                         });
                     });
                 }
-                if objects && button(ui, "⋯", 44.0, true, app.compact.object_controls) {
-                    app.compact.object_controls = !app.compact.object_controls;
+                if objects && let Some((i,id)) = app.active_ids() {
+                    let target = crate::object_ui::phone_targets(&app.views[i]);
+                    let more = ui.add_enabled(target.is_some(), egui::Button::new("⋯").min_size(egui::vec2(44.,44.)));
+                    egui::Popup::menu(&more).show(|ui| {
+                        if let Some((page,targets)) = target && let Some(doc) = app.session.get(id) {
+                            crate::object_ui::object_actions(ui, &mut app.views[i], doc, page, &targets);
+                            if ui.selectable_label(app.compact.object_controls, tl!("Move")).clicked() {
+                                app.compact.object_controls = !app.compact.object_controls;
+                                ui.close();
+                            }
+                        }
+                    });
                 }
                 let width = ((ui.available_width()-ui.spacing().item_spacing.x)/2.).max(1.);
                 if button(ui, tl!("Tools"), width, true, false) {

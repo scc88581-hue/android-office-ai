@@ -136,6 +136,10 @@ pub(crate) fn fields(app: &mut SheetApp, ui: &mut Ui) {
                             for (sa, l) in [
                                 ("normal", "Show as No Calculation"),
                                 ("percentOfGrandTotal", "Show as % of Grand Total"),
+                                ("percentOfColumnTotal", "Show as % of Column Total"),
+                                ("percentOfRowTotal", "Show as % of Row Total"),
+                                ("differenceFromPrevious", "Difference from previous (first row field)"),
+                                ("percentDifferenceFromPrevious", "% difference from previous (first row field)"),
                                 ("runningTotal", "Show as Running Total"),
                                 ("rank", "Show as Rank"),
                             ] {

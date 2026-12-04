@@ -241,7 +241,7 @@ impl Default for MarksDraft {
     }
 }
 
-const PAGE_FORMATS: [&str; 5] = ["<<1>>", "<<1 of n>>", "<<1/n>>", "<<Page 1>>", "<<Page 1 of n>>"];
+const PAGE_FORMATS: [&str; 6] = ["<<1>>", "<<1 of n>>", "<<1/n>>", "<<Page 1>>", "<<Page 1 of n>>", "第 <<1>> 页 / 共 <<n>> 页"];
 // New formats go last: `date_format` is an index into this list.
 const DATE_FORMATS: [&str; 11] = [
     "<<m/d/yyyy>>",
@@ -632,6 +632,12 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut PdfCraftApp, t: &Tokens, kind: M
             });
             if d.use_file {
                 browse |= file_source(ui, d, MarkKind::Watermark);
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(tl!("Location"));
+                    for (label, anchor) in [("↖", [-1,1]), ("↗", [1,1]), ("⊙", [0,0]), ("↙", [-1,-1]), ("↘", [1,-1])] {
+                        ui.selectable_value(&mut d.wm.picture_anchor, anchor, label);
+                    }
+                });
             }
             ui.horizontal_top(|ui| {
                 ui.vertical(|ui| {
@@ -765,7 +771,8 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut PdfCraftApp, t: &Tokens, kind: M
         }
         MarkKind::Watermark if file_name.is_some() => {
             let side = r.width().min(r.height()) * wm.scale as f32;
-            let centre = r.center() + vec2(wm.offset[0] as f32 * s, -wm.offset[1] as f32 * s);
+            let off = wm.picture_offset(((r.width() / s) as f64, (r.height() / s) as f64), (1.0, 1.0));
+            let centre = r.center() + vec2(off[0] as f32 * s, -off[1] as f32 * s);
             p.rect_stroke(
                 Rect::from_center_size(centre, vec2(side, side)),
                 CornerRadius::ZERO,
@@ -984,7 +991,7 @@ fn backdrop_options(ui: &mut egui::Ui, t: &Tokens, d: &mut MarksDraft, doc: &pdf
 pub fn edit(d: &MarksDraft, kind: MarkKind, count: usize) -> Edit {
     let pages = d.range.pages(count);
     match kind {
-        MarkKind::Bates | MarkKind::HeaderFooter => Edit::AddHeaderFooter { pages, settings: d.hf.clone(), replace: d.replace },
+        MarkKind::Bates | MarkKind::HeaderFooter => Edit::AddHeaderFooter { pages, settings: HeaderFooter { bates_group: Some(kind == MarkKind::Bates), ..d.hf.clone() }, replace: d.replace },
         MarkKind::Watermark => {
             let mut wm = d.wm.clone();
             if d.fit {

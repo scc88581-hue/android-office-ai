@@ -156,17 +156,22 @@ fn organize_toolbar(view: &mut DocView, info: &DocInfo, editable: bool, dirty: b
             }
             ui.spacing_mut().item_spacing.x = 2.0;
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if view.mobile_modes {
+                    if icons::labeled_button(ui, "check", 44.0, false, tl!("Done"), tl!("Back to the document")).clicked() {
+                        view.close_organize();
+                    }
+                    return;
+                }
                 if icons::labeled_button(ui, "x", 30.0, false, tl!("Close"), tl!("Back to the document")).clicked() {
                     view.close_organize();
                 }
-                let export = view.mobile_modes;
                 let save = ui
-                    .add_enabled_ui(if export { n > 0 } else { dirty }, |ui| {
+                    .add_enabled_ui(dirty, |ui| {
                         icons::labeled_button(ui, "check", 30.0, false, tl!("Save pages"), tl!("Save these pages as one PDF"))
                     })
                     .inner;
                 if save.on_disabled_hover_text(tl!("No changes to save")).clicked() {
-                    view.pending_action = Some(if export { ViewAction::ExportSelectedPages } else { ViewAction::Save });
+                    view.pending_action = Some(ViewAction::Save);
                 }
             });
         });

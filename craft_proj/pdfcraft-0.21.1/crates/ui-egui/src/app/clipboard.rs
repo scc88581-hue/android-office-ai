@@ -156,6 +156,18 @@ impl PdfCraftApp {
         let picture =
             clip.objects().iter().find(|o| o.target.kind == pdfcraft_engine::ObjectKind::Image && o.content_type == "image").map(|o| o.target.index);
         self.object_clip_mark = if !text.is_empty() {
+            #[cfg(target_arch = "wasm32")]
+            if crate::android_clipboard::hosted() {
+                // A delayed browser clipboard write could invalidate our rich-object stamp
+                // after the Android toolbar has already finished the copy.
+                if crate::android_clipboard::request("writeText", &text).as_deref() != Some("ok") {
+                    self.notify_error(tl!("Clipboard unavailable"));
+                    return false;
+                }
+            } else {
+                ctx.copy_text(text.clone());
+            }
+            #[cfg(not(target_arch = "wasm32"))]
             ctx.copy_text(text.clone());
             ObjectClipMark::Text(text)
         } else if let Some(index) = picture.filter(|_| self.system_clipboard && cfg!(not(target_arch = "wasm32")))
@@ -167,6 +179,10 @@ impl PdfCraftApp {
             ObjectClipMark::None
         };
         self.object_clipboard = Some(pdfcraft_engine::ObjectClipboard::new(clip));
+        #[cfg(target_arch = "wasm32")]
+        if crate::android_clipboard::hosted() {
+            crate::android_clipboard::request("markObjects", "");
+        }
         if cut && let Some(delete) = pdfcraft_engine::Edit::delete_objects(page, targets) {
             if !self.apply_edit(delete) { return false; }
             let view = &mut self.views[i];

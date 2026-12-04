@@ -632,7 +632,7 @@
     <string name="format_zip">ZIP ไฟล์</string>
     <string name="trash_category_files">Files</string>
     <string name="trash_category_translations">การแปล</string>
-    <string name="translation_cache_hint">เว็บไซต์และการแปลหนังสือที่บันทึกไว้พร้อมสำหรับการใช้ซ้ำและไม่มีวันหมดอายุโดยอัตโนมัติ ลบออกที่นี่เมื่อคุณไม่ต้องการใช้อีกต่อไป</string>
+    <string name="translation_cache_hint">คำแปลที่บันทึกไว้จะอยู่ที่นี่จนกว่าคุณจะลบ คุณลบคำแปลทั้งหมดจากแหล่งเดียวกันหรือเลือกทีละรายการได้</string>
     <string name="translation_cache_count">%1$d รายการ · %2$s</string>
     <string name="translation_cache_clear_all">ล้างทั้งหมด</string>
     <string name="translation_cache_clear_day">วันที่ชัดเจน</string>
@@ -892,4 +892,5 @@
     <string name="pdf_ocr_empty_page">ไม่พบข้อความในหน้านี้</string>
     <string name="office_finish_input_before_tools">กรอกข้อมูลให้เสร็จหรือปิดกล่องโต้ตอบก่อนเปิดเครื่องมือ</string>
     <string name="edit_original_colors">ขณะแก้ไขจะแสดงสีเดิมของเอกสาร เพื่อให้เห็นผลของการแก้ไขตามจริง</string>
+    <string name="external_web_link_unavailable">ไม่มีแอปที่เปิดลิงก์นี้ได้</string>
 </resources>

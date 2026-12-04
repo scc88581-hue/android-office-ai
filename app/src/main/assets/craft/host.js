@@ -12,7 +12,7 @@
     if (!stage) return;
     const input = doc.activeElement;
     const typing = input && /^(INPUT|TEXTAREA)$/.test(input.tagName) && stage.contains(input);
-    if (!keyboardHeight || !typing || frame.classList.contains('engine-modal')) {
+    if (!keyboardHeight || !typing || frame.classList.contains('engine-modal') || frame.classList.contains('word-table-editor')) {
       keyboardPan = 0;
       stage.style.removeProperty('transform');
       return;
@@ -44,7 +44,10 @@
     document.documentElement.classList.toggle('keyboard-open', keyboardHeight > 0);
     scheduleKeyboard();
   };
-  window.craftKeyboard = height => {
+  window.craftKeyboard = (height, layoutHeight) => {
+    // The outer WebView may already have been resized by Compose. Keep the
+    // editor's layout breakpoint independent of the visible area for controls.
+    if (Number.isFinite(layoutHeight) && layoutHeight > 0) window.craftLayoutHeight = layoutHeight;
     nativeOverlap = Math.max(0, Number(height) || 0);
     syncKeyboard();
   };
@@ -57,6 +60,7 @@
     if (!doc) return;
     keyboardPan = 0;
     wordScrollOwnsViewport = false;
+    frame.classList.remove('word-table-editor');
     if (engine === 'wordcraft') {
       let origin;
       doc.addEventListener('touchstart', event => {
@@ -815,6 +819,11 @@
   window.gridCraftEngineInstance = window.craftEngineInstance;
   window.addEventListener('message', event => {
     if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+    if (engine === 'wordcraft' && event.data?.type === 'wordcraft:tableEditor') {
+      frame.classList.toggle('word-table-editor', event.data.open === true);
+      scheduleKeyboard();
+      return;
+    }
     if (event.data?.type === 'craft:modal') {
       frame.classList.toggle('engine-modal', event.data.open === true);
       scheduleKeyboard();
@@ -850,7 +859,7 @@
       post({event:'interactionMode', mode, canCopy:event.data.canCopy === true, canPaste:event.data.canPaste === true});
       return;
     }
-    if (engine === 'pdfcraft' && event.data?.type === 'pdfcraft:readingBars') {
+    if (['pdfcraft', 'deckcraft'].includes(engine) && event.data?.type === engine + ':readingBars') {
       const hidden = event.data.hidden === true;
       document.documentElement.classList.toggle('reading-bars-hidden', hidden);
       post({event:'readingBars', hidden});
@@ -861,6 +870,10 @@
       return;
     }
     const engineSave = event.data?.type === engine + ':save';
+    if (engine === 'pdfcraft' && event.data?.type === 'craft:exportFinished') {
+      post({event:'exportFinished', written:event.data.written === true});
+      return;
+    }
     const extension = {pdfcraft:'pdf', wordcraft:'docx', gridcraft:'xlsx', deckcraft:'pptx'}[engine];
     if (engineSave && event.data.name?.toLowerCase().endsWith('.' + extension)) {
       post({event:'save', copy:event.data.saveAs === true});
@@ -868,14 +881,20 @@
     }
     if ((event.data?.type === 'craft:file' || (engineSave && engine !== 'pdfcraft')) && event.data.bytes instanceof ArrayBuffer) {
       const bytes = new Uint8Array(event.data.bytes);
-      if (bytes.length === 0 || bytes.length > 64 * 1024 * 1024 || !window.CraftNative) return;
-      let name = String(event.data.name || 'export').split(/[\\/]/).pop().replace(/[\u0000-\u001F]/g, '_').slice(0, 180);
+      const receipt = Number.isSafeInteger(event.data.receipt) && event.data.receipt > 0 ? event.data.receipt : 0;
+      if (bytes.length === 0 || bytes.length > 64 * 1024 * 1024 || !window.CraftNative) {
+        if (receipt) window.craftCommand(crypto.randomUUID(), 'exportAck', {receipt, written:false});
+        return;
+      }
+      let name = String(event.data.name || 'export').split(/[\\/]/).pop().replace(/[\u0000-\u001F]/g, '_');
+      // Keep the extension and page-range ending without repeating unbounded attachment metadata in every chunk.
+      if (name.length > 512) name = name.slice(0, 256) + name.slice(-128);
       if (!name) name = 'export';
       const id = crypto.randomUUID();
       // 30,000 bytes encode to 40,000 base64 characters, with padding only at the very end.
       for (let start = 0; start < bytes.length; start += 30000) {
         const chunk = btoa(String.fromCharCode(...bytes.subarray(start, start + 30000)));
-        post({event:'file', id, name, attachment:event.data.attachment === true, groupedImages:event.data.groupedImages === true,
+        post({event:'file', id, name, receipt, attachment:event.data.attachment === true, groupedImages:event.data.groupedImages === true,
           offset:start / 3 * 4, end:start + 30000 >= bytes.length, chunk});
       }
       return;

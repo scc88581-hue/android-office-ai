@@ -313,6 +313,8 @@
     <string name="shelf_clear_category">%1$s · ล้างตัวกรอง</string>
     <string name="shelf_no_recent_type">ไม่มีการเพิ่มไฟล์ %1$s ใน 24 ชั่วโมงที่ผ่านมา</string>
     <string name="shelf_shortcut_count">ทางลัดหน้าแรก · %1$d/4</string>
+    <string name="shelf_open_store">เปิดใน Google Play</string>
+    <string name="shelf_changelog">บันทึกการเปลี่ยนแปลง</string>
     <string name="file_last_opened">เปิดล่าสุด %1$s</string>
     <string name="file_added_date">เพิ่มแล้ว %1$s สรุป</string>
     <string name="file_ai_actions">AI / การดำเนินการ การค้นหา</string>
@@ -427,4 +429,8 @@
     <string name="ui_read_optimized">อ่าน · พอดีหน้าจอ</string>
     <string name="faq_roadmap_title">แผนการพัฒนา</string>
     <string name="faq_roadmap_body">1. โทรศัพท์ Android: ปรับการควบคุมด้วยการสัมผัสใน WordCraft, GridCraft และ DeckCraft ให้เลือกข้อความ แก้ไขเซลล์ และย้ายวัตถุบนสไลด์ได้ง่ายขึ้น\n\n2. แท็บเล็ต Android: ปรับแถบเครื่องมือและแผงแก้ไขให้เหมาะกับหน้าจอใหญ่และแนวนอน เพื่อให้มีพื้นที่แสดงเอกสารมากขึ้น\n\n3. เครื่องมือเอกสารและ AI: เพิ่มเครื่องมือแก้ไขและจัดรูปแบบ พร้อมขยายความสามารถของ AI ให้ช่วยงานเอกสารได้หลากหลายขึ้น\n\n4. ซิงค์ข้ามอุปกรณ์: อ่านหรือแก้ไขเอกสารเดิมต่อบนอุปกรณ์อื่น</string>
+    <string name="ui_select_single">เดี่ยว</string>
+    <string name="ui_select_multi">หลายรายการ</string>
+    <string name="pdf_select_mode">เลือก</string>
+    <string name="pdf_multi_select_hint">เลือกหลายรายการ: ลากเพื่อวาดกรอบ เลื่อนด้วยแถบด้านขวา</string>
 </resources>

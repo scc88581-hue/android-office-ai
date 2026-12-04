@@ -70,7 +70,7 @@ pub(super) fn paint_filter_button(p: &Painter, r: Rect, filtered: bool) {
     p.rect_stroke(r, 2.0, Stroke::new(1.0, t.sheet_control_border), StrokeKind::Inside);
     crate::icons::paint_on_sheet(
         p,
-        r.shrink(1.5),
+        if crate::mobile::enabled(p.ctx()) { r.shrink(0.5) } else { r.shrink(1.5) },
         if filtered { crate::icons::Icon::Filter } else { crate::icons::Icon::Chevron },
         t.sheet_control_text,
     );
@@ -83,8 +83,9 @@ pub(super) fn is_filter_button(sh: &Sheet, geo: &Geo, p: Pos2, phone: bool) -> b
     if !phone { return icon.contains(p); }
     let cell=geo.cell_rect(sh,c);
     // Keep the rest of the header cell available for text selection/editing.
-    let reach=(cell.width()*0.45).clamp(icon.width().min(44.0),44.0);
-    icon.expand2(egui::vec2((reach-icon.width()).max(0.0),22.0)).intersect(cell).contains(p)
+    let width = (cell.width() * 0.5).clamp(icon.width().min(44.0), 44.0);
+    let height = cell.height().min(44.0);
+    Rect::from_min_max(pos2(cell.right() - width, cell.bottom() - height), cell.max).contains(p)
 }
 
 /// The table whose header cell (`row`, `col`) was clicked, not just the first table in the column.

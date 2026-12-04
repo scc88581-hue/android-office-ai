@@ -104,9 +104,12 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
     let __k = big_button(ui, Icon::Sheet, "Print\nTitles", "Print Titles", false);
     control_keytip(app, ui, &__k, "pageLayout.printTitles");
     if __k.clicked() {
-        app.open_dialog("pageSetup", json!({"tab": "Sheet"}));
+        app.open_dialog("mobilePrintTitles", json!({}));
     }
     sep(ui);
+    if ui.button(app.ui.language.tr("Scale to Fit")).clicked() {
+        crate::mobile::sheet_options::open(app, "pageLayout.scaleToFit");
+    }
     let sh = app
         .session
         .active()

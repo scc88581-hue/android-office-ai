@@ -17,6 +17,7 @@ import android.view.MotionEvent
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
@@ -65,6 +66,22 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 
+internal data class CraftKeyboardGeometry(val overlap: Int, val layoutHeight: Int)
+
+internal fun craftKeyboardGeometry(
+    windowHeight: Int,
+    webTop: Int,
+    webHeight: Int,
+    navigationBarHeight: Int,
+    imeHeight: Int,
+): CraftKeyboardGeometry {
+    val keyboardTop = windowHeight - imeHeight
+    val overlap = (webTop + webHeight - keyboardTop).coerceIn(0, imeHeight)
+    // The reader fills the window down to the navigation bar when the IME is closed.
+    val layoutHeight = (windowHeight - navigationBarHeight - webTop).coerceAtLeast(0)
+    return CraftKeyboardGeometry(overlap, layoutHeight)
+}
+
 /** Craft owns the mobile document UI. Android owns the document path and save lifecycle. */
 @Composable
 fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpened: suspend () -> Unit, readingStyle: ReadingStyle = ReadingStyle(), jumpPage: Int? = null, jumpFraction: Double = 0.0, onJumpConsumed: () -> Unit = {}, onSearch: (() -> Unit)? = null, container: AppContainer? = null, onOpenBook: (String) -> Unit = {}) {
@@ -86,13 +103,15 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
     var interactionMode by remember(book.id, attempt) { mutableStateOf("read") }
     val clipboard = remember(context) { context.getSystemService(android.content.ClipboardManager::class.java) }
     var systemPasteAvailable by remember { mutableStateOf(false) }
+    var systemClipStamp by remember { mutableLongStateOf(0L) }
     val windowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     DisposableEffect(clipboard, engine, interactionMode, windowFocused) {
         fun refresh() {
             val description = clipboard.primaryClipDescription
             systemPasteAvailable = PdfSystemClipboard.mayPaste(description)
+            systemClipStamp = description?.timestamp ?: 0L
         }
-        val listening = engine == CraftEngine.PDF && interactionMode == "edit" && windowFocused
+        val listening = engine == CraftEngine.PDF && interactionMode in setOf("edit", "select") && windowFocused
         val listener = android.content.ClipboardManager.OnPrimaryClipChangedListener { refresh() }
         if (listening) {
             clipboard.addPrimaryClipChangedListener(listener)
@@ -105,7 +124,8 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
     val swipeOrigin = remember(book.id) { FloatArray(2) }
     var webMenuOpen by remember(book.id) { mutableStateOf(false) }
     val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp <= 600
-    val activity = remember(context) { context.findReaderActivity() as? com.tools123.epubreader.MainActivity }
+    val readerActivity = remember(context) { context.findReaderActivity() }
+    val activity = readerActivity as? com.tools123.epubreader.MainActivity
     // Keep every Craft viewport stable while IME covers it. The shared host moves
     // only an obscured caret, instead of resizing/re-fitting each engine's pages.
     val keepPageHeight = true
@@ -216,6 +236,9 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
     var outgoing by rememberSaveable(book.id) { mutableStateOf<File?>(null) }
     var proposedName by rememberSaveable(book.id) { mutableStateOf("") }
     var exportedLocation by rememberSaveable(book.id) { mutableStateOf<String?>(null) }
+    val batchFiles = remember(book.id) { mutableStateListOf<PublishedCraftFile>() }
+    var batchFinished by remember(book.id) { mutableStateOf(false) }
+    var batchError by remember(book.id) { mutableStateOf<String?>(null) }
     var editorFileCallback by remember { mutableStateOf<android.webkit.ValueCallback<Array<android.net.Uri>>?>(null) }
     val editorFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = editorFileCallback
@@ -232,16 +255,22 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
     val documentFormat = book.documentFormat ?: engine.format
     var choosingExportFolder by rememberSaveable(book.id) { mutableStateOf(false) }
     var exportFailure by rememberSaveable(book.id) { mutableStateOf<String?>(null) }
-    fun saveExport(copy: File, name: String, tree: Uri? = null, subdirectory: String? = null) {
+    fun saveExport(copy: File, name: String, tree: Uri? = null, subdirectory: String? = null, finished: ((Boolean) -> Unit)? = null) {
+        var published = false
         scope.launch {
             try {
-                exportedLocation = withContext(Dispatchers.IO) { saveCraftExport(context, name, copy, tree, subdirectory) }
+                val output = withContext(Dispatchers.IO) { saveCraftExport(context, name, copy, tree, subdirectory) }
+                if (finished == null) exportedLocation = output.location else batchFiles.add(output)
+                published = true
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
             } catch (e: Exception) {
                 Log.e("CraftReader", "Export failed", e)
-                exportFailure = uiText(if (e is ExportNamesExhausted) com.tools123.epubreader.R.string.export_duplicate_limit
+                val message = uiText(if (e is ExportNamesExhausted) com.tools123.epubreader.R.string.export_duplicate_limit
                     else com.tools123.epubreader.R.string.ui_export_failed_try_again)
-            } finally { copy.delete() }
-        }
+                if (finished == null) exportFailure = message else batchError = message
+            }
+        }.invokeOnCompletion { copy.delete(); finished?.invoke(published) }
     }
     val pickExportFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         choosingExportFolder = false
@@ -250,25 +279,27 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
         if (tree != null && copy != null) saveExport(copy, proposedName, tree) else copy?.delete()
     }
     var session by remember(book.id, attempt) { mutableStateOf<CraftSession?>(null) }
-    // A reader can move or resize after the IME inset arrives (AppNav also handles
-    // insets). Recompute the actual intersection on either change.
+    // AppNav can resize Office readers before the keyboard reaches the WebView.
     val latestIme by rememberUpdatedState(keyboardPx)
+    @OptIn(ExperimentalLayoutApi::class)
+    val navigationBarPx = WindowInsets.navigationBarsIgnoringVisibility.getBottom(density)
+    val latestNavigationBar by rememberUpdatedState(navigationBarPx)
     var syncKeyboard by remember(session) { mutableStateOf<(() -> Unit)?>(null) }
-    DisposableEffect(session, density) {
+    DisposableEffect(session, density, opened) {
         val active = session
         val web = active?.web
         if (web == null) return@DisposableEffect onDispose {}
-        var lastOverlap = -1
+        var lastGeometry: CraftKeyboardGeometry? = null
         val location = IntArray(2)
         fun update() {
-            if (active.discarded || !web.isAttachedToWindow) return
+            if (active.discarded || !web.isAttachedToWindow || web.height == 0) return
             web.getLocationInWindow(location)
-            val keyboardTop = web.rootView.height - latestIme
-            val overlap = (location[1] + web.height - keyboardTop).coerceIn(0, latestIme)
-            if (lastOverlap == overlap) return
-            lastOverlap = overlap
-            val cssPixels = with(density) { overlap.toDp().value }
-            web.evaluateJavascript("window.craftKeyboard&&window.craftKeyboard($cssPixels)", null)
+            val geometry = craftKeyboardGeometry(web.rootView.height, location[1], web.height, latestNavigationBar, latestIme)
+            if (geometry == lastGeometry) return
+            lastGeometry = geometry
+            val overlap = with(density) { geometry.overlap.toDp().value }
+            val layoutHeight = with(density) { geometry.layoutHeight.toDp().value }
+            web.evaluateJavascript("window.craftKeyboard&&window.craftKeyboard($overlap,$layoutHeight)", null)
         }
         val listener = android.view.ViewTreeObserver.OnGlobalLayoutListener { update() }
         web.viewTreeObserver.addOnGlobalLayoutListener(listener)
@@ -279,7 +310,7 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
             syncKeyboard = null
         }
     }
-    LaunchedEffect(keyboardPx, syncKeyboard) { syncKeyboard?.invoke() }
+    LaunchedEffect(keyboardPx, navigationBarPx, syncKeyboard) { syncKeyboard?.invoke() }
     val locations = remember { context.getSharedPreferences("office_locations", android.content.Context.MODE_PRIVATE) }
     var positionIdentity by remember(book.id) { mutableStateOf("") }
     var viewRestored by remember(session) { mutableStateOf(false) }
@@ -336,9 +367,6 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
                     trimmed = false
                 }
                 val result = active.command(action, params)
-                if (action == "copyObject" || action == "cutObject") {
-                    active.pdfObjectClipSystemTimestamp = clipboard.primaryClipDescription?.timestamp ?: 0L
-                }
                 if (editing) captureView(active)
                 viewInteraction++
                 val copied = result.optString("text")
@@ -362,7 +390,7 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
             try {
                 val stamp = clipboard.primaryClipDescription?.timestamp ?: 0L
                 if (info == null && active.pdfCanPasteObject &&
-                    (interactionMode == "select" || stamp == active.pdfObjectClipSystemTimestamp)) {
+                    stamp == active.pdfObjectClipSystemTimestamp) {
                     active.command("pasteObject")
                 } else {
                     val clip = if (info == null) clipboard.primaryClip else null
@@ -462,11 +490,12 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
     fun printPdf() {
         val active = session ?: return
         val owner = activity ?: return
-        if (engine != CraftEngine.PDF || working || !opened) return
+        if (working || !opened) return
         working = true
         scope.launch {
             try {
-                CraftPdfPrint.start(owner, sourceStem, active.command("printSnapshot"))
+                val snapshot = active.command(if (engine == CraftEngine.PDF) "printSnapshot" else "exportPdf")
+                CraftPdfPrint.start(owner, sourceStem, snapshot, slideDeck = engine == CraftEngine.DECK)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: Exception) {
                 Log.w("CraftReader", "Cannot start print job", e)
@@ -531,8 +560,8 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
     fun exportCopy() {
         val active = session ?: return
         if (working || !opened) return
+        working = true
         scope.launch {
-            working = true
             try {
                 // Keep untouched Office packages byte-for-byte, including features outside the editor.
                 val serialize = engine == CraftEngine.PDF || captureView(active)
@@ -554,32 +583,72 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
             } finally { working = false }
         }
     }
-    fun saveOriginal() {
+    fun saveOriginal(leaveAfterSave: Boolean = false) {
         val active = session ?: return
         if (!canSaveOriginal) return
         if (working || !opened) return
+        working = true
         scope.launch {
-            working = true
+            var saveReceipt = 0L
+            val saveRequest = java.util.UUID.randomUUID().toString()
+            var awaitingPdfReceipt = false
+            var written = false
+            var requiresCopy = false
             try {
                 val edit = acquireEditFile()
                 active.savePending = true
-                val result = active.command("save", JSONObject().put("savingOriginal", true))
+                awaitingPdfReceipt = engine == CraftEngine.PDF
+                val result = active.command("save", JSONObject().put("savingOriginal", true).put("saveRequest", saveRequest))
+                if (result.optBoolean("requiresCopy")) {
+                    awaitingPdfReceipt = false
+                    confirmLeave = false
+                    requiresCopy = true
+                    android.widget.Toast.makeText(context, R.string.pdf_restored_content_save_copy, android.widget.Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                saveReceipt = result.optLong("saveReceipt")
                 val savedFingerprint = withContext(Dispatchers.IO) {
-                    result.withReplyInput { edit.save(it) }
+                    result.withReplyInput { edit.save(it).also { written = true } }
                 }
                 positionIdentity = file.canonicalPath + ":" + savedFingerprint
                 editFile[0] = null
                 active.identity = positionIdentity
-                active.savePending = false
-                unsaved = false
+                val stillDirty = if (saveReceipt != 0L) {
+                    val status = active.command("originalSaveResult", JSONObject().put("receipt", saveReceipt).put("saveRequest", saveRequest).put("written", true))
+                    awaitingPdfReceipt = false
+                    status.getBoolean("dirty")
+                } else false
+                active.savePending = stillDirty
+                unsaved = stillDirty
                 viewInteraction++
                 android.widget.Toast.makeText(context, R.string.ui_saved_to_the_original_file,
                     android.widget.Toast.LENGTH_SHORT).show()
+                if (leaveAfterSave && !stillDirty && active === session) {
+                    confirmLeave = false
+                    onBack()
+                }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: Exception) {
+                if (leaveAfterSave) confirmLeave = false
                 Log.e("CraftReader", "Save original failed: $target", e)
                 scope.launch { snackbar.showSnackbar(e.message ?: uiText(R.string.label_could_not_save_your_edits_are_still_open_export_a_copy)) }
-            } finally { working = false }
+            } finally {
+                if (awaitingPdfReceipt && !active.discarded) {
+                    // A large base64 reply can fail decoding before the receipt reaches us.
+                    // The request key also releases that snapshot on cancellation or I/O failure.
+                    withContext(kotlinx.coroutines.NonCancellable) {
+                        val status = runCatching { kotlinx.coroutines.withTimeout(5_000) {
+                            active.command("originalSaveResult", JSONObject().put("receipt", saveReceipt).put("saveRequest", saveRequest).put("written", written))
+                        } }.getOrNull()
+                        if (status != null) {
+                            active.savePending = status.optBoolean("dirty", true)
+                            unsaved = active.savePending
+                        }
+                    }
+                }
+                working = false
+                if (requiresCopy) exportCopy()
+            }
         }
     }
     val lifecycle = LocalLifecycleOwner.current
@@ -623,7 +692,8 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
                 preview = com.tools123.epubreader.data.library.CsvWorkbookPreview.create(context.cacheDir, file)
             }
             val workbook = preview
-            val active = if (workbook == null) CraftSessionCache.take(context, file, identity, engine)
+            val active = if (workbook == null) CraftSessionCache.take(context, file, identity, engine,
+                if (engine == CraftEngine.PDF) "$sourceStem.pdf" else file.name)
                 else CraftSessionCache.take(context, workbook, workbook.absolutePath, engine)
             parkedDocument = active.loaded
             session = active
@@ -644,6 +714,13 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
                 interactionMode = active.interactionMode
                 pdfCanCopy = if (engine == CraftEngine.PDF) active.pdfCanCopySelection else active.officeCanCopySelection
                 pdfCanPaste = active.pdfCanPasteObject
+                if (engine == CraftEngine.PDF && !readingBarsHidden && active.readingBarsHidden) {
+                    val hints = context.getSharedPreferences("craft_reader_hints", android.content.Context.MODE_PRIVATE)
+                    if (!hints.getBoolean("pdf_show_controls", false)) {
+                        hints.edit().putBoolean("pdf_show_controls", true).apply()
+                        android.widget.Toast.makeText(context, R.string.pdf_show_controls_hint, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
                 readingBarsHidden = active.readingBarsHidden
                 error = active.error
                 if (active.loaded && !opened && error == null) {
@@ -672,17 +749,29 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
                     if (copy || !editing) exportCopy() else saveOriginal()
                 }
             }
-            active.onFileExported = { name, exported, grouped, attachment ->
+            active.onFileExported = { name, exported, grouped, attachment, receipt ->
                 val extension = name.substringAfterLast('.', engine.extension)
-                if (attachment) saveExport(exported, name)
+                if (receipt > 0) saveExport(exported, name) { active.finishFileExport(receipt, it) }
+                else if (attachment) saveExport(exported, name)
+                else if (engine == CraftEngine.PDF && name.endsWith(" (extract).pdf", ignoreCase = true)) {
+                    saveExport(exported, "$sourceStem (extract).pdf")
+                }
                 else if (grouped) {
                     val suffix = Regex("""(?i)(_page_\d+(?:_image_\d+)?)\.[a-z0-9]+$""")
                         .find(name)?.groupValues?.get(1).orEmpty()
                     saveExport(exported, "$sourceStem$suffix.$extension", subdirectory = sourceStem)
                 } else saveExport(exported, "$sourceStem.$extension")
             }
-            active.onFilePickerRequested = { intent, callback ->
-                editorFileCallback?.onReceiveValue(null)
+            active.onExportFinished = { success ->
+                if (!success && batchError == null) batchError = uiText(R.string.ui_export_failed_try_again)
+                batchFinished = true
+            }
+            active.onFilePickerRequested = onPicker@{ intent, callback ->
+                if (editorFileCallback != null) {
+                    // The first chooser still owns the pending activity result.
+                    callback.onReceiveValue(null)
+                    return@onPicker
+                }
                 editorFileCallback = callback
                 try {
                     editorFilePicker.launch(intent)
@@ -963,7 +1052,7 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
         }
         fun modeLabel(mode: Pair<String, Int>): String {
             val label = uiText(mode.second)
-            return if (mode.first == "edit" && engine != CraftEngine.PDF) "$label-testing" else label
+            return if (mode.first == "edit" && engine != CraftEngine.PDF) uiText(R.string.craft_edit_beta, label) else label
         }
         fun switchMode(mode: String) {
             if (current == mode || !available(mode)) return
@@ -984,7 +1073,15 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
                 Icon(painterResource(Tools123Icons.chevronDown), null, Modifier.size(16.dp))
             }
             DropdownMenu(expanded = modeMenuOpen, onDismissRequest = { modeMenuOpen = false }) {
+                modes.forEach { entry ->
+                    val mode = entry.first
+                    DropdownMenuItem(text = { Text(modeLabel(entry)) }, enabled = available(mode), onClick = {
+                        modeMenuOpen = false
+                        switchMode(mode)
+                    })
+                }
                 if (engine == CraftEngine.PDF && interactionMode == "read") {
+                    HorizontalDivider()
                     DropdownMenuItem(text = {
                         Column(Modifier.padding(vertical = 4.dp)) {
                             Text(uiText(R.string.pdf_margin_view_only), style = MaterialTheme.typography.labelSmall,
@@ -999,14 +1096,6 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
                         })
                     DropdownMenuItem(text = { Text(uiText(R.string.pdf_comfort_reading)) }, enabled = ready,
                         onClick = { modeMenuOpen = false; requestPdfExport("read.epub") })
-                    HorizontalDivider()
-                }
-                modes.forEach { entry ->
-                    val mode = entry.first
-                    DropdownMenuItem(text = { Text(modeLabel(entry)) }, enabled = available(mode), onClick = {
-                        modeMenuOpen = false
-                        switchMode(mode)
-                    })
                 }
             }
         }
@@ -1051,7 +1140,7 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
                 }
                 if (engine == CraftEngine.PDF) DropdownMenuItem(text = { Text(uiText(R.string.ui_file_details)) }, enabled = ready,
                     onClick = { moreMenuOpen = false; command("documentProperties") })
-                if (engine == CraftEngine.PDF) DropdownMenuItem(text = { Text(uiText(R.string.pdf_print)) }, enabled = ready,
+                DropdownMenuItem(text = { Text(uiText(R.string.pdf_print)) }, enabled = ready && !working,
                     onClick = { moreMenuOpen = false; printPdf() })
                 DropdownMenuItem(text = { Text(uiText(R.string.label_share_file)) }, enabled = ready,
                     onClick = { moreMenuOpen = false; shareFile() })
@@ -1086,7 +1175,7 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
                             canSaveOriginal && opened && !working,
                         ) { saveOriginal() }
                         if (interactionMode == "select" || interactionMode == "edit") {
-                            val canPaste = pdfCanPaste || (interactionMode == "edit" && systemPasteAvailable)
+                            val canPaste = systemPasteAvailable || (pdfCanPaste && systemClipStamp == session?.pdfObjectClipSystemTimestamp)
                             PdfClipboardAction(uiText(com.tools123.epubreader.R.string.tools_paste), !working && canPaste) { paste() }
                             PdfClipboardAction(uiText(com.tools123.epubreader.R.string.action_copy), !working && pdfCanCopy) { command("copyObject") }
                             PdfClipboardAction(uiText(android.R.string.cut), !working && pdfCanCopy) { command("cutObject") }
@@ -1242,6 +1331,31 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
             Tools123Dialog(onDismiss = { exportFailure = null }, title = message,
                 confirmLabel = uiText(com.tools123.epubreader.R.string.action_ok), onConfirm = { exportFailure = null })
         }
+        if (batchFinished) {
+            val dismiss = { batchFinished = false; batchError = null; batchFiles.clear() }
+            Tools123Dialog(onDismiss = dismiss, title = batchError ?: uiText(R.string.ui_exported),
+                confirmLabel = uiText(R.string.action_ok), onConfirm = dismiss) {
+                androidx.compose.foundation.lazy.LazyColumn {
+                    items(batchFiles.size) { index ->
+                        val output = batchFiles[index]
+                        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                            Text(output.location, style = MaterialTheme.typography.bodyMedium)
+                            if (output.name.endsWith(".pdf", ignoreCase = true) && container != null && readerActivity != null) {
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        try {
+                                            val result = container.importer.importFromUri(output.uri, output.name)
+                                            ComparisonReaderActivity.open(readerActivity, result.book.id, output.name)
+                                        } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+                                        catch (e: Exception) { android.widget.Toast.makeText(context, R.string.craft_read_failed, android.widget.Toast.LENGTH_LONG).show() }
+                                    }
+                                }) { Text(uiText(R.string.ui_open_file)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         exportedLocation?.let { location ->
             Tools123Dialog(
                 onDismiss = { exportedLocation = null },
@@ -1251,10 +1365,31 @@ fun CraftReader(book: BookEntity, onBack: () -> Unit, engine: CraftEngine, onOpe
                 onConfirm = { exportedLocation = null },
             )
         }
-        if (confirmLeave) AlertDialog(onDismissRequest = { confirmLeave = false }, title = { Text(uiText(com.tools123.epubreader.R.string.label_leave_the_edited_document)) },
-            text = { Text(uiText(com.tools123.epubreader.R.string.label_save_your_changes_to_this_file_or_export_a_copy_before)) },
-            confirmButton = { TextButton(onClick = { confirmLeave = false; session?.destroy(); onBack() }) { Text(uiText(com.tools123.epubreader.R.string.ui_leave)) } },
-            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(uiText(com.tools123.epubreader.R.string.ui_keep_viewing)) } })
+        if (confirmLeave) androidx.compose.ui.window.Dialog(onDismissRequest = { if (!working) confirmLeave = false }) {
+            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(uiText(R.string.label_leave_the_edited_document), style = MaterialTheme.typography.headlineSmall)
+                    Text(uiText(R.string.label_save_your_changes_to_this_file_or_export_a_copy_before))
+                    Button(modifier = Modifier.fillMaxWidth(), enabled = opened && !working, onClick = {
+                        if (canSaveOriginal) saveOriginal(leaveAfterSave = true) else {
+                            confirmLeave = false
+                            exportCopy()
+                        }
+                    }) { Text(uiText(if (canSaveOriginal) R.string.craft_save_exit else R.string.ui_export_a_copy)) }
+                    TextButton(modifier = Modifier.fillMaxWidth(), enabled = !working, onClick = { confirmLeave = false }) {
+                        Text(uiText(R.string.ui_keep_viewing))
+                    }
+                    TextButton(modifier = Modifier.fillMaxWidth(), enabled = !working, onClick = {
+                        confirmLeave = false
+                        session?.destroy()
+                        onBack()
+                    }) { Text(uiText(R.string.craft_discard_exit)) }
+                }
+            }
+        }
     }
 }
 
@@ -1345,8 +1480,10 @@ private fun exportLocation(context: Context, uri: Uri, fallbackName: String, dir
     return (listOfNotNull(label) + parents + name).joinToString(" / ")
 }
 
+private data class PublishedCraftFile(val name: String, val location: String, val uri: Uri)
+
 @Synchronized
-private fun saveCraftExport(context: Context, rawName: String, source: File, tree: Uri?, subdirectory: String?): String {
+private fun saveCraftExport(context: Context, rawName: String, source: File, tree: Uri?, subdirectory: String?): PublishedCraftFile {
     val ext = rawName.substringAfterLast('.', "").lowercase()
     val mime = when (ext) {
         "pdf" -> "application/pdf"
@@ -1405,7 +1542,8 @@ private fun saveCraftExport(context: Context, rawName: String, source: File, tre
                 if (actualName() != name) continue
             }
             keep = true
-            return if (child != null) relative else exportLocation(context, uri, name, if (folder == null) relative else null)
+            val location = if (child != null) relative else exportLocation(context, uri, name, if (folder == null) relative else null)
+            return PublishedCraftFile(name, location, uri)
         } finally {
             if (!keep) {
                 if (folder != null) DocumentsContract.deleteDocument(resolver, uri) else resolver.delete(uri, null, null)

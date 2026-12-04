@@ -83,8 +83,13 @@ pub fn blob(bytes: &[u8]) -> Value {
 }
 impl crate::WordApp {
     pub(crate) fn android_commands(&mut self, ctx: &egui::Context) {
-        // Only resize the embedded canvas for dialogs. Normal document editing
-        // keeps its page geometry and uses the existing caret avoidance.
+        // A table editor needs the cell controls above the IME. For ordinary prose
+        // the host continues to pan to the caret without resizing the canvas.
+        thread_local! { static LAST_TABLE: Cell<bool> = const { Cell::new(false) }; }
+        let table = editing() && self.session.sel.focus.path.cell().is_some();
+        if LAST_TABLE.with(|previous| previous.replace(table) != table) {
+            post_to_host(json!({"type":"wordcraft:tableEditor", "open":table}));
+        }
         thread_local! { static LAST_MODAL: Cell<bool> = const { Cell::new(false) }; }
         let open = self.dialog.is_some() || self.modal_open();
         if LAST_MODAL.with(|previous| previous.replace(open) != open) {

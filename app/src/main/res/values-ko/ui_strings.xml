@@ -313,6 +313,8 @@
     <string name="shelf_clear_category">%1$s · 필터 지우기</string>
     <string name="shelf_no_recent_type">지난 24시간 동안 %1$s 파일이 추가되지 않았습니다.</string>
     <string name="shelf_shortcut_count">홈 바로가기 · %1$d/4</string>
+    <string name="shelf_open_store">Google Play에서 열기</string>
+    <string name="shelf_changelog">변경 내역</string>
     <string name="file_last_opened">마지막으로 열었던 %1$s</string>
     <string name="file_added_date">%1$s</string>
     <string name="file_ai_actions">AI 요약 / 작업</string>
@@ -427,4 +429,8 @@
     <string name="ui_read_optimized">읽기 · 화면에 맞춤</string>
     <string name="faq_roadmap_title">개발 로드맵</string>
     <string name="faq_roadmap_body">1. Android 휴대전화: WordCraft, GridCraft, DeckCraft의 터치 조작을 개선해 텍스트 선택, 셀 편집, 슬라이드 개체 이동을 더 쉽게 할 계획입니다.\n\n2. Android 태블릿: 큰 화면과 가로 모드에 맞춰 도구 모음과 편집 패널을 배치해 문서 공간을 넓힐 예정입니다.\n\n3. 문서 도구와 AI: 편집 및 서식 도구를 확장하고 AI가 도울 수 있는 문서 작업을 늘릴 계획입니다.\n\n4. 기기 간 동기화: 다른 기기에서도 같은 문서를 이어서 읽고 편집할 수 있도록 할 예정입니다.</string>
+    <string name="ui_select_single">단일</string>
+    <string name="ui_select_multi">다중</string>
+    <string name="pdf_select_mode">선택</string>
+    <string name="pdf_multi_select_hint">다중 선택: 드래그하여 영역을 지정하고 오른쪽 막대로 스크롤합니다.</string>
 </resources>

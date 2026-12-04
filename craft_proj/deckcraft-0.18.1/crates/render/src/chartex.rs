@@ -13,7 +13,7 @@ use crate::chart::{label, series_color};
 use crate::color;
 
 /// Draw `c` inside `area` (the space left by the title and legend).
-pub fn draw(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, text_col: Rgba) {
+pub fn draw(ctx: &mut crate::chart::ChartCanvas, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, text_col: Rgba) {
     let Some(s) = c.series.first() else { return };
     if c.kind == ChartType::RegionMap {
         region_tiles(ctx, rctx, c, m, area, base, text_col);
@@ -38,7 +38,7 @@ pub fn draw(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, area: Rec
 /// the left, values inside.
 #[allow(clippy::too_many_arguments)]
 fn funnel(
-    ctx: &mut RenderContext,
+    ctx: &mut crate::chart::ChartCanvas,
     rctx: &Ctx,
     c: &Chart,
     m: Affine,
@@ -93,7 +93,7 @@ fn mix(a: Rgba, b: Rgba, t: f64) -> Rgba {
 /// map service in an undocumented format and DeckCraft ships no map data, so each region is a
 /// tile in a grid, coloured on the map's value scale, with the scale below and a note saying
 /// the map itself is not drawn.
-fn region_tiles(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, text_col: Rgba) {
+fn region_tiles(ctx: &mut crate::chart::ChartCanvas, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, text_col: Rgba) {
     let Some(s) = c.series.first() else { return };
     let regions: Vec<(String, Option<f64>)> =
         c.categories.iter().enumerate().map(|(i, n)| (n.clone(), s.values.get(i).copied().flatten())).filter(|(n, _)| !n.is_empty()).collect();
@@ -266,7 +266,7 @@ pub fn squarify(vals: &[f64], r: Rect) -> Vec<Rect> {
 
 #[allow(clippy::too_many_arguments)]
 fn treemap(
-    ctx: &mut RenderContext,
+    ctx: &mut crate::chart::ChartCanvas,
     rctx: &Ctx,
     c: &Chart,
     m: Affine,
@@ -304,7 +304,7 @@ fn treemap(
 }
 
 /// One ring of the innermost level, with the centre left open.
-fn sunburst(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, vals: &[f64]) {
+fn sunburst(ctx: &mut crate::chart::ChartCanvas, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, vals: &[f64]) {
     let total: f64 = vals.iter().sum();
     let r = area.width().min(area.height()) / 2.0 * 0.95;
     let hole = r * 0.35;
@@ -357,11 +357,11 @@ fn lighten(col: Rgba, k: f64) -> Rgba {
 /// a banner along the top, and their children squarified inside, down to the leaves. A group
 /// and everything in it take the group's colour.
 #[allow(clippy::too_many_arguments)]
-fn tree_treemap(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, value_label: Option<&dyn Fn(f64) -> String>) {
+fn tree_treemap(ctx: &mut crate::chart::ChartCanvas, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64, value_label: Option<&dyn Fn(f64) -> String>) {
     let tree = c.category_tree();
     #[allow(clippy::too_many_arguments)]
     fn place(
-        ctx: &mut RenderContext,
+        ctx: &mut crate::chart::ChartCanvas,
         rctx: &Ctx,
         m: Affine,
         nodes: &[TreeNode],
@@ -431,7 +431,7 @@ fn tree_treemap(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, area:
 
 /// A multi-level sunburst: the top level as the inner ring, each deeper level in the next ring
 /// out within its parent's angle, coloured by top-level group and lighter further out.
-fn tree_sunburst(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64) {
+fn tree_sunburst(ctx: &mut crate::chart::ChartCanvas, rctx: &Ctx, c: &Chart, m: Affine, area: Rect, base: f64) {
     let tree = c.category_tree();
     fn depth(n: &[TreeNode]) -> usize {
         n.iter().map(|c| 1 + depth(&c.children)).max().unwrap_or(0)
@@ -447,7 +447,7 @@ fn tree_sunburst(ctx: &mut RenderContext, rctx: &Ctx, c: &Chart, m: Affine, area
     let cen = area.center();
     #[allow(clippy::too_many_arguments)]
     fn ring_of(
-        ctx: &mut RenderContext,
+        ctx: &mut crate::chart::ChartCanvas,
         rctx: &Ctx,
         m: Affine,
         nodes: &[TreeNode],

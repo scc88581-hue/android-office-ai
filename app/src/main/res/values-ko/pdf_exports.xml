@@ -18,10 +18,15 @@
     <string name="remote_pdf_save">OCR PDF 저장</string>
     <string name="pdf_upload_confirming">서버 확인 대기 중</string>
     <string name="pdf_upload_timeout">업로드 시간이 초과되었습니다. 다시 시도하면 서버가 PDF를 받았는지 먼저 확인합니다.</string>
-    <string name="pdf_comfort_reading">편하게 읽기 (EPUB)</string>
+    <string name="pdf_comfort_reading">이 PDF를 EPUB으로 변환해 읽기</string>
     <string name="pdf_crop_width_locked">읽기 너비를 고정했어요. 두 손가락으로 다시 조절할 수 있어요.</string>
     <string name="pdf_restore_width">페이지 너비 복원</string>
     <string name="ocr_layout_hint">가로쓰기 한 단으로 인쇄된 선명한 중국어와 영어에 적합합니다. 세로쓰기, 손글씨, 표, 다단 문서에서는 글자나 읽기 순서가 틀릴 수 있습니다.</string>
     <string name="pdf_previous_export">이전 내보내기 파일을 사용할까요?</string>
     <string name="pdf_dark_scan">어둡게 + 스캔 색상 반전</string>
+    <string name="craft_save_exit">저장하고 닫기</string>
+    <string name="craft_discard_exit">저장하지 않고 닫기</string>
+    <string name="pdf_show_controls_hint">페이지를 탭하면 도구 모음이 표시됩니다</string>
+    <string name="craft_edit_beta">%1$s(베타)</string>
+    <string name="pdf_restored_content_save_copy">실행 취소로 가려진 내용이 복원되었습니다. 별도 사본으로 저장하세요.</string>
 </resources>

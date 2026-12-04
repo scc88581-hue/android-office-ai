@@ -236,15 +236,37 @@ pub fn specs() -> Vec<CommandSpec> {
         })
         .params(r#"{"csv"?: string, "values"?: [[cell, …], …] (rows of equal length, at most 1000 rows × 63 columns; wins over csv), "header"?: bool (first row repeats on each page), "style"?: table style name (default GridTable1Light)}"#),
         CommandSpec::new("layout.linkToPrevious", "Link to Previous", "Header & Footer › Navigation", |s, v| {
-            let header = p::bool(v, "footer").map(|f| !f).unwrap_or(true);
-            let block = s.sel.focus.path.0.first().copied().unwrap_or(0) as usize;
-            let sect = s.doc.section_mut(block);
-            if header {
-                sect.headers = Default::default();
-            } else {
-                sect.footers = Default::default();
+            use wordcraft_layout::HfSlot;
+            let story = s.sel.focus.story;
+            let (index, slot, footer) = match story {
+                StoryRef::Body => {
+                    let block = s.sel.focus.path.0.first().copied().unwrap_or(0) as usize;
+                    let index = s.doc.sections().iter().position(|(end, _)| block <= *end)
+                        .ok_or_else(|| CmdError::Params("No section at the cursor.".into()))?;
+                    (index, HfSlot::Default, p::bool(v, "footer").unwrap_or(false))
+                }
+                StoryRef::Part(id) => {
+                    let layout = s.layout();
+                    let page = layout.pages.get(s.page_hint)
+                        .filter(|p| p.header_story == Some(id) || p.footer_story == Some(id))
+                        .ok_or_else(|| CmdError::Params("Select the header or footer on the target page.".into()))?;
+                    (page.section, page.hf_slot, page.footer_story == Some(id))
+                }
+            };
+            if index == 0 {
+                return Err(CmdError::Params("The first section has no previous section.".into()));
             }
-            Ok(json!({"linked": true}))
+            let sections = s.doc.sections();
+            let end = sections.get(index).ok_or_else(|| CmdError::Params("No section at the cursor.".into()))?.0;
+            let last = index + 1 == sections.len();
+            let section = if last { &mut s.doc.last_section } else { s.doc.section_mut(end) };
+            let set = if footer { &mut section.footers } else { &mut section.headers };
+            let active = match slot { HfSlot::First => &mut set.first, HfSlot::Even => &mut set.even, HfSlot::Default => &mut set.default };
+            let changed = active.take().is_some();
+            if changed && matches!(story, StoryRef::Part(_)) {
+                s.sel = s.hf_return.take().unwrap_or_else(|| Selection::caret(s.doc.start_of(StoryRef::Body)));
+            }
+            Ok(json!({"linked": true, "changed": changed}))
         })
         .key(crate::cmd::non_mac("Alt+Shift+R"))
         .params(r#"{"footer"?: bool}"#),
